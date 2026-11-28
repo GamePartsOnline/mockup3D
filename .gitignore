@@ -9,3 +9,9 @@ submissions/
 
 # Memoire locale agent (ne pas publier)
 GEMINI.md
+
+# Donnees clients et commerciales runtime (ne pas publier)
+server/data/clients.json
+server/data/clients_trash.json
+server/data/consignment.json
+server/data/discounts.json
