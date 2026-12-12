@@ -253,7 +253,7 @@ export function register(app) {
     app.renderAdminProductsTable();
   };
 
-  const RESELLER_ELIGIBLE_KEYS = ['mug11oz', 'mousePad', 'keychainRect', 'keychainRound', 'keychainHeart', 'coaster', 'coasterRound'];
+  const RESELLER_ELIGIBLE_KEYS = ['mug11oz', 'mousePad', 'keychainRect', 'keychainRound', 'keychainHeart', 'coaster', 'coasterRound', 'magnetSquare'];
 
   app.renderAdminProductsTable = function() {
     const tbody = document.querySelector('#productsAdminTableBody');

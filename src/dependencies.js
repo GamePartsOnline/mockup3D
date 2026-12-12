@@ -30,6 +30,7 @@ import { ArrayBufferTarget, Muxer } from 'mp4-muxer';
 import { mousePadProduct } from './products/mousePad.js';
 import { mug11ozProduct } from './products/mug11oz.js';
 import { keychainRectProduct } from './products/keychainRect.js';
+import { magnetSquareProduct } from './products/magnetSquare.js';
 import { keychainRoundProduct } from './products/keychainRound.js';
 import { keychainHeartProduct } from './products/keychainHeart.js';
 import { tshirt3DProduct } from './products/tshirt3D.js';
@@ -53,6 +54,7 @@ export const dependencies = {
   mousePadProduct,
   mug11ozProduct,
   keychainRectProduct,
+  magnetSquareProduct,
   keychainRoundProduct,
   keychainHeartProduct,
   tshirt3DProduct,

@@ -98,6 +98,20 @@
     "desc": "Format circulaire brillant pour embellir votre table."
   },
   {
+    "id": "magnetSquare",
+    "key": "magnetSquare",
+    "name": "Aimant carré 5 × 5 cm",
+    "category": "MAISON",
+    "costPrice": "0,57 €",
+    "price": "6,00 €",
+    "priceNumber": 6,
+    "stockQuantity": 0,
+    "dim": "50 × 50 × 2 mm",
+    "active": true,
+    "badge": "",
+    "desc": "Bloc acrylique transparent aux coins arrondis, image vue par transparence, dos entièrement aimanté noir."
+  },
+  {
     "id": "coasterCork",
     "key": "coasterCork",
     "name": "Sous-verre liège (36 pcs)",

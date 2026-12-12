@@ -100,6 +100,12 @@ const ICONS_SVG = {
     <rect x="52" y="66" width="96" height="96" rx="12" fill="url(#corkMat)"/>
     <rect x="52" y="62" width="96" height="96" rx="12" fill="url(#whiteMat)" stroke="#cbd5e1" stroke-width="1.5"/>
   `),
+  magnetSquare: svgWrap(`
+    <ellipse cx="100" cy="160" rx="42" ry="9" fill="url(#shadowGrad)"/>
+    <rect x="58" y="68" width="84" height="84" rx="9" fill="#1f2328"/>
+    <rect x="58" y="62" width="84" height="84" rx="9" fill="url(#whiteMat)" stroke="#94a3b8" stroke-width="2"/>
+    <rect x="64" y="68" width="72" height="72" rx="6" fill="none" stroke="#cbd5e1" stroke-width="1.2"/>
+  `),
   coasterRound: svgWrap(`
     <ellipse cx="100" cy="168" rx="55" ry="12" fill="url(#shadowGrad)"/>
     <ellipse cx="100" cy="114" rx="50" ry="50" fill="url(#corkMat)"/>

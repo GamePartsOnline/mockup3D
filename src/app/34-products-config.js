@@ -10,6 +10,7 @@ const PRODUCT_HALF_WIDTHS = {
   pencilCase: 0.18,
   coaster: 0.13,
   coasterRound: 0.13,
+  magnetSquare: 0.08,
   keychainRect: 0.10,
   keychainRound: 0.11,
   keychainHeart: 0.10,

@@ -10,6 +10,7 @@ export const PRODUCTS_LIST = [
   { key: 'puzzle', label: 'Puzzle 120 pièces' },
   { key: 'coaster', label: 'Sous-verre carré' },
   { key: 'coasterRound', label: 'Sous-verre rond' },
+  { key: 'magnetSquare', label: 'Aimant carré 5 × 5 cm' },
   { key: 'mousePad', label: 'Tapis de souris' },
   { key: 'pencilCase', label: 'Trousse zippée' },
   { key: 'keychainRect', label: 'Porte-clés rectangle' },

@@ -8,6 +8,7 @@ import { puzzleProduct } from './puzzle.js';
 import { pencilCaseProduct } from './pencilCase.js';
 import { coasterProduct } from './coaster.js';
 import { coasterRoundProduct } from './coasterRound.js';
+import { magnetSquareProduct } from './magnetSquare.js';
 import { keychainRectProduct } from './keychainRect.js';
 import { keychainRoundProduct } from './keychainRound.js';
 import { keychainHeartProduct } from './keychainHeart.js';
@@ -32,6 +33,7 @@ export const SHOWCASE_LAYOUT = [
   { key: 'pencilCase', def: pencilCaseProduct, label: 'Trousse (210×130×10 mm)', price: '11,00 €', pos: [1.10, 0.013, 0.32], scale: 0.25, rot: [0, -0.03, 0] },
   { key: 'coaster', def: coasterProduct, label: 'Sous-verre carré (90×90×3 mm)', price: '8,00 €', pos: [1.80, 0.013, 0.25], scale: 0.2473, rot: [0, 0.05, 0] },
   { key: 'coasterRound', def: coasterRoundProduct, label: 'Sous-verre rond (90×90×3 mm)', price: '8,00 €', pos: [2.20, 0.008, 0.32], scale: 0.225, rot: [0, 0, 0] },
+  { key: 'magnetSquare', def: magnetSquareProduct, label: 'Aimant carré 5 × 5 cm (50×50×2 mm)', price: '6,00 €', pos: [2.55, 0.003, 0.30], scale: 0.2473, rot: [0, -0.06, 0] },
   // Rangée avant : Porte-clés Unisub et Bracelet événementiel
   { key: 'keychainRect', def: keychainRectProduct, label: 'Porte-clés rectangle (40.6×57.15×1.14 mm)', price: '6,00 €', pos: [-0.40, 0.002, 0.82], scale: 0.2479, rot: [-Math.PI / 2, 0, 0.05] },
   { key: 'keychainRound', def: keychainRoundProduct, label: 'Porte-clés rond (63.5×63.5×2.29 mm)', price: '6,00 €', pos: [-0.07, 0.004, 0.82], scale: 0.2484, rot: [-Math.PI / 2, 0, 0] },
