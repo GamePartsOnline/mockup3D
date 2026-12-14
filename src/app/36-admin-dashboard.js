@@ -3735,8 +3735,11 @@ export function initialize(app) {
     }
   });
 
-  // Préchargement proactif immédiat de toutes les données du dashboard
-  setTimeout(() => {
-    app.refreshAdminDashboardData?.();
-  }, 250);
+  // Préchargement des données de l'atelier : seulement sur la page /admin.
+  // Sur la page publique, ces appels déclenchaient la fenêtre de mot de passe du navigateur.
+  if (document.documentElement.dataset.mode === 'admin') {
+    setTimeout(() => {
+      app.refreshAdminDashboardData?.();
+    }, 250);
+  }
 }
