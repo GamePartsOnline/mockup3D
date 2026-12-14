@@ -171,24 +171,6 @@ export async function initClientsData() {
     }
   } catch (err) {}
 
-  if (initialClients.length === 0) {
-    initialClients.push({
-      id: 'CLI-BERNARD-51',
-      email: 'camille.bernard51@gmail.com',
-      passwordHash: hashPassword('Client123!'),
-      nom: 'Bernard',
-      prenom: 'Camille',
-      telephone: '06 12 34 56 78',
-      adresse: '12 rue des Jardins',
-      codePostal: '51330',
-      ville: 'Givry-en-Argonne',
-      pays: 'France',
-      dateInscription: '2026-11-07T16:00:00.000Z',
-      notes: 'Client local de Givry-en-Argonne.',
-      role: 'client'
-    });
-  }
-
   await saveClients(initialClients);
 }
 

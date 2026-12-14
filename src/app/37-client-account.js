@@ -332,58 +332,6 @@ export function register(app) {
       });
     });
 
-    // Recharger dans le Studio 3D
-    container.querySelectorAll('.btn-reload-studio-order').forEach(btn => {
-      btn.addEventListener('click', () => {
-        let key = btn.dataset.key;
-        const folder = btn.dataset.folder;
-        const order = (orders || []).find(o => o.folder === folder);
-
-        if (!key || key === 'showcase' || !app.productDefinitions?.[key]) {
-          const prodTitle = (order?.product || '').toLowerCase();
-          if (prodTitle.includes('mug')) key = 'mug11oz';
-          else if (prodTitle.includes('tapis')) key = 'mousePad';
-          else if (prodTitle.includes('t-shirt') || prodTitle.includes('tshirt')) key = 'tshirt3D';
-          else if (prodTitle.includes('coussin')) key = 'cushion';
-          else if (prodTitle.includes('arcade')) key = 'arcadeCabinet';
-          else if (prodTitle.includes('trousse')) key = 'pencilCase';
-          else if (prodTitle.includes('verre')) key = 'coasterRound';
-          else if (prodTitle.includes('cle') || prodTitle.includes('clé')) key = 'keychainSquare';
-          else if (prodTitle.includes('gourde')) key = 'waterBottle';
-          else key = 'mousePad';
-        }
-
-        app.closeClientAccountModal?.();
-
-        if (key && app.switchToProduct) {
-          app.switchToProduct(key);
-        }
-
-        setTimeout(() => {
-          if (folder && (app.addImageFromUrl || app.loadCatalogImageDirect)) {
-            const visUrl = `/api/admin/submissions/file?folder=${encodeURIComponent(folder)}&file=visuel_client.png`;
-            const loader = app.addImageFromUrl || app.loadCatalogImageDirect;
-            loader(visUrl, 'Création réimportée').then(ok => {
-              if (!ok) {
-                const wrapUrl = `/api/admin/submissions/file?folder=${encodeURIComponent(folder)}&file=wrap-${key}-210x95mm.png`;
-                loader(wrapUrl, 'Wrap réimporté', { silent: true });
-              }
-            });
-          }
-
-          if (order?.customText) {
-            const txtInput = document.querySelector('#customTextInput') || document.querySelector('#customText');
-            if (txtInput) {
-              txtInput.value = order.customText;
-              txtInput.dispatchEvent(new Event('input', { bubbles: true }));
-            }
-          }
-        }, 300);
-
-        app.showToast?.('Création rechargée dans le Studio 3D !');
-      });
-    });
-
     // Validation formelle du BAT par le client
     container.querySelectorAll('.btn-client-approve-bat').forEach(btn => {
       btn.addEventListener('click', async () => {
@@ -542,6 +490,13 @@ export function register(app) {
 }
 
 export function initialize(app) {
+  // Borne partagée (Mon Espace masqué) : aucune session ni favori d'un client précédent.
+  if (document.querySelector('#btnClientAccount')?.hidden) {
+    try {
+      [CLIENT_STORAGE_TOKEN, CLIENT_STORAGE_PROFILE, 'mockup3d_favorite_orders'].forEach(k => localStorage.removeItem(k));
+    } catch {}
+  }
+
   // Ouverture depuis la barre supérieure
   document.querySelector('#btnClientAccount')?.addEventListener('click', () => {
     app.openClientAccountModal();
