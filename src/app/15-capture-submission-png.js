@@ -133,13 +133,7 @@ app.executeSubmission = async function executeSubmission(clientData) {
       app.renderer.render(app.scene, app.camera);
     }
     if (button) button.textContent = 'Envoi des fichiers…';
-    // Vidéo seulement si le navigateur sait l'encoder lui-même (sinon 32 Mo à télécharger sur le téléphone).
-    if (window.VideoEncoder) try {
-      const vPromise = app.exportMp4({ download: false });
-      const tPromise = new Promise((_, rej) => setTimeout(() => rej(new Error('timeout')), 4000));
-      const video = await Promise.race([vPromise, tPromise]);
-      if (video?.size) files.push({ name: 'animation-' + key + '.mp4', type: 'video/mp4', data: await app.blobToDataUrl(video) });
-    } catch {}
+    // Pas de vidéo dans les envois MockUp3D (décision du 14/12/2026).
 
     const imagesInfo = (app.imagesList || []).map(item => {
       const info = app.getImageResolutionInfo?.(item);
