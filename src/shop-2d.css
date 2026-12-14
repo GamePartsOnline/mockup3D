@@ -64,7 +64,7 @@ html[data-theme="dark"] .panel::-webkit-scrollbar-thumb { background: #475569; b
 
 .shop-2d-filters {
   display: flex; align-items: center; gap: 10px; padding: 14px 28px;
-  background: #ffffff; border-bottom: 1px solid #f1f5f9; overflow-x: auto;
+  background: #ffffff; border-bottom: 1px solid #f1f5f9; flex-wrap: wrap; /* 14/12 : pas de defilement horizontal */
 }
 .shop-cat-btn {
   display: inline-flex; align-items: center; padding: 7px 16px; border-radius: 18px;

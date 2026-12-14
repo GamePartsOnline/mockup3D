@@ -756,8 +756,8 @@ body.dark-mode .admin-select {
     padding: 6px 10px !important;
     flex-direction: row !important;
     align-items: center !important;
-    overflow-x: auto !important;
-    -webkit-overflow-scrolling: touch;
+    flex-wrap: wrap !important; /* 14/12 : pas de defilement horizontal */
+    overflow-x: visible !important;
   }
   .admin-sidebar-footer {
     display: none !important;
@@ -765,7 +765,8 @@ body.dark-mode .admin-select {
   .admin-nav {
     flex-direction: row !important;
     gap: 6px !important;
-    width: max-content !important;
+    flex-wrap: wrap !important;
+    width: 100% !important;
   }
   .admin-nav-item {
     padding: 6px 10px !important;

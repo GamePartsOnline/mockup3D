@@ -3,9 +3,9 @@
 .color-grid input:disabled,.color-grid select:disabled,.swatch:disabled { opacity:.4; cursor:not-allowed; }
 
 @media(max-width:1050px) {
- .topbar-actions { display:flex; align-items:center; max-width:calc(100vw - 145px); overflow-x:auto; }
+ .topbar-actions { display:flex; align-items:center; flex-wrap:wrap; justify-content:flex-end; gap:4px; max-width:calc(100vw - 145px); }
  .client-mode-link,#exportStatus { display:none; }
- .export-group { display:flex; flex-wrap:nowrap; width:max-content; gap:5px; }
+ .export-group { display:flex; flex-wrap:wrap; gap:5px; }
  .topbar-btn { flex:none; min-height:40px; padding:7px 9px; }
  .client-submit { min-width:135px; width:auto; }
  .panel input,.panel textarea,.panel select,.actions select { max-width:100%; }
@@ -66,3 +66,15 @@ body.client-mode div.client-only-legal {
 }
 
 
+
+/* 14/12/2026 : telephone, barre du haut sans debordement ni defilement horizontal.
+   « Envoyer ma creation » reste disponible via « Valider » dans la barre du bas. */
+@media (max-width: 600px) {
+  .topbar .brand > div { display: none !important; }
+  .topbar-actions { max-width: calc(100vw - 64px) !important; flex-wrap: nowrap !important; gap: 4px !important; }
+  .topbar-actions > div:first-child { margin-right: 2px !important; }
+  #submitCreation { display: none !important; }
+  .topbar-showcase-btn, .topbar-shop-btn { padding: 6px 8px !important; font-size: 11px !important; white-space: nowrap; }
+  .topbar-actions .menu-dropdown { margin-left: 0 !important; }
+  .topbar-actions .menu-dropdown-btn { padding: 6px 8px !important; font-size: 11px !important; }
+}

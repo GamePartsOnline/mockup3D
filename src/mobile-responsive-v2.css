@@ -116,10 +116,8 @@
   .segmented,
   .tab-actions {
     display: flex !important;
-    flex-wrap: nowrap !important;
-    overflow-x: auto !important;
-    -webkit-overflow-scrolling: touch !important;
-    scrollbar-width: none !important;
+    flex-wrap: wrap !important; /* 14/12 : passage a la ligne, jamais de defilement horizontal */
+    overflow-x: visible !important;
     gap: 8px !important;
     padding: 6px 4px !important;
     margin-bottom: 12px !important;
@@ -139,7 +137,7 @@
     font-size: 13.5px !important;
     font-weight: 700 !important;
     border-radius: 10px !important;
-    white-space: nowrap !important;
+    white-space: normal !important;
   }
 
   /* 6. MODALES TACTILES PLEIN ÉCRAN SUR MOBILE (FULLSCREEN DIALOGS) */
