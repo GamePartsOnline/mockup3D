@@ -112,6 +112,7 @@ app.productDefinitions = {
   coaster: app.coasterProduct,
   coasterRound: app.coasterRoundProduct,
   magnetSquare: app.magnetSquareProduct,
+  aluPlateA4: app.aluPlateA4Product,
   pencilCase: app.pencilCaseProduct,
   cushion: app.cushionProduct,
   arcadeCabinet: app.arcadeCabinetProduct,

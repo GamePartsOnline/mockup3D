@@ -31,6 +31,7 @@ import { mousePadProduct } from './products/mousePad.js';
 import { mug11ozProduct } from './products/mug11oz.js';
 import { keychainRectProduct } from './products/keychainRect.js';
 import { magnetSquareProduct } from './products/magnetSquare.js';
+import { aluPlateA4Product } from './products/aluPlateA4.js';
 import { keychainRoundProduct } from './products/keychainRound.js';
 import { keychainHeartProduct } from './products/keychainHeart.js';
 import { tshirt3DProduct } from './products/tshirt3D.js';
@@ -55,6 +56,7 @@ export const dependencies = {
   mug11ozProduct,
   keychainRectProduct,
   magnetSquareProduct,
+  aluPlateA4Product,
   keychainRoundProduct,
   keychainHeartProduct,
   tshirt3DProduct,

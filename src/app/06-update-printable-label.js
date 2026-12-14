@@ -78,7 +78,7 @@ document.querySelector('#productSelect').onchange = e => {
   const priceMap = {
     mug11oz: '13,00 €', mousePad: '10,00 €', keychainRect: '6,00 €', keychainRound: '6,00 €',
     keychainHeart: '6,00 €', tshirt3D: '20,00 €', cap: '15,00 €', poster: '25,00 €',
-    puzzle: '15,00 €', coaster: '8,00 €', coasterRound: '8,00 €', magnetSquare: '6,00 €', pencilCase: '11,00 €',
+    puzzle: '15,00 €', coaster: '8,00 €', coasterRound: '8,00 €', magnetSquare: '6,00 €', aluPlateA4: '-- €', pencilCase: '11,00 €',
     cushion: '17,00 €', arcadeCabinet: '2 290,00 €', eventWristband: '6,50 €'
   };
   const priceContainer = document.querySelector('#productPriceContainer');

@@ -112,6 +112,20 @@
     "desc": "Bloc acrylique transparent aux coins arrondis, image vue par transparence, dos entièrement aimanté noir."
   },
   {
+    "id": "aluPlateA4",
+    "key": "aluPlateA4",
+    "name": "Plaque aluminium A4",
+    "category": "deco",
+    "costPrice": "",
+    "price": "-- €",
+    "priceNumber": 0,
+    "stockQuantity": 0,
+    "dim": "297 × 210 × 1 mm",
+    "active": true,
+    "badge": "",
+    "desc": "Aluminium blanc 1 mm imprimé par sublimation, coins arrondis, rendu brillant et durable, à accrocher au mur."
+  },
+  {
     "id": "coasterCork",
     "key": "coasterCork",
     "name": "Sous-verre liège (36 pcs)",

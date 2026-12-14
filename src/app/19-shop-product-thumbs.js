@@ -100,6 +100,13 @@ const ICONS_SVG = {
     <rect x="52" y="66" width="96" height="96" rx="12" fill="url(#corkMat)"/>
     <rect x="52" y="62" width="96" height="96" rx="12" fill="url(#whiteMat)" stroke="#cbd5e1" stroke-width="1.5"/>
   `),
+  aluPlateA4: svgWrap(`
+    <ellipse cx="100" cy="170" rx="58" ry="8" fill="url(#shadowGrad)"/>
+    <rect x="40" y="58" width="120" height="85" rx="5" fill="#cbd2da" stroke="#94a3b8" stroke-width="2"/>
+    <rect x="44" y="62" width="112" height="77" rx="3" fill="url(#whiteMat)"/>
+    <polygon points="44,139 80,98 104,120 124,102 156,139" fill="#e2e8f0"/>
+    <circle cx="70" cy="82" r="8" fill="#cbd5e1"/>
+  `),
   magnetSquare: svgWrap(`
     <ellipse cx="100" cy="160" rx="42" ry="9" fill="url(#shadowGrad)"/>
     <rect x="58" y="68" width="84" height="84" rx="9" fill="#1f2328"/>

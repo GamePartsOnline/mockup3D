@@ -122,6 +122,10 @@ app.homeView = (ignoreSaved = false) => {
   } else if (app.currentProductKey === 'coaster' || app.currentProductKey === 'coasterRound') {
     app.camera.position.set(0, 1.4, 1.5);
     app.controls.target.set(0, 0, 0);
+  } else if (app.currentProductKey === 'aluPlateA4') {
+    // Plaque alu A4 murale : vue de face rapprochee a hauteur du centre de la plaque
+    app.camera.position.set(0, 0.55, 1.15);
+    app.controls.target.set(0, 0.55, 0);
   } else if (app.currentProductKey === 'magnetSquare') {
     // Aimant 50x50 mm : vue plongeante rapprochee
     app.camera.position.set(0, 0.8, 0.85);
