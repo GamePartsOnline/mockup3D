@@ -7,7 +7,7 @@ import { mailConfigured, submit } from './server/submissions.js';
 import { getCatalog, saveCatalog, emptyCatalogTrash } from './server/catalog.js';
 import { getCategories, saveCategories } from './server/categories.js';
 import { getSubmissions, serveSubmissionFile, updateSubmissionStatus, updateSubmissionChecks, deleteSubmission, downloadSubmissionZip, exportSubmissionsCsv, addSubmissionMessage, adminCreateProposition, clientApproveBat, rejectSubmission, updateSubmissionDetails } from './server/admin-submissions.js';
-import { getProducts, updateProducts, toggleProductStatus } from './server/products-manager.js';
+import { getProducts, updateProducts, toggleProductStatus, adminGetProducts } from './server/products-manager.js';
 import { getConsignment, saveConsignment } from './server/consignment-manager.js';
 import { adminGetClients, adminDeleteClient, adminPurgeTestClients, adminSaveClient, adminRestoreClients, adminGetClientsTrash, adminRestoreLastClient, adminRestoreSpecificClient, clientRegister, clientLogin, clientGetProfile, clientUpdateProfile, clientSendMessage, initClientsData } from './server/clients-manager.js';
 import { getDiscounts, adminGetDiscounts, adminUpdateGlobalDiscount, adminSaveCoupon, adminDeleteCoupon, applyDiscountCheck } from './server/discounts.js';
@@ -150,6 +150,9 @@ const server = http.createServer(async (req, res) => {
     }
     if (route === '/api/products' && req.method === 'GET') {
       return await getProducts(req, res);
+    }
+    if (route === '/api/admin/products' && req.method === 'GET') {
+      return await adminGetProducts(req, res);
     }
     if (route === '/api/admin/products' && req.method === 'POST') {
       return await updateProducts(req, res);

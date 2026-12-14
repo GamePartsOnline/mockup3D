@@ -264,7 +264,9 @@ export function register(app) {
 
   app.fetchProductsConfig = async function fetchProductsConfig() {
     try {
-      const res = await fetch('/api/products');
+      // Atelier : liste complete (avec cout d'achat) ; public : liste sans cout.
+      const isAdminPage = document.documentElement.dataset.mode === 'admin';
+      const res = await fetch(isAdminPage ? '/api/admin/products' : '/api/products');
       if (res.ok) {
         const data = await res.json();
         if (Array.isArray(data) && data.length > 0) {

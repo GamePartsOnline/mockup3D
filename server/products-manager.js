@@ -15,7 +15,19 @@ async function readProducts() {
   return [];
 }
 
+// Liste publique : sans le cout d'achat (reserve a l'atelier).
 export async function getProducts(req, res) {
+  try {
+    const list = await readProducts();
+    return json(res, 200, list.map(({ costPrice, ...publicFields }) => publicFields));
+  } catch {
+    return json(res, 500, { error: 'Erreur lors du chargement des produits.' });
+  }
+}
+
+// Liste complete pour l'atelier (mot de passe atelier).
+export async function adminGetProducts(req, res) {
+  if (!authorizeAdmin(req, res)) return;
   try {
     const list = await readProducts();
     return json(res, 200, list);
