@@ -99,6 +99,7 @@ document.querySelector('#productSelect').onchange = e => {
     app.controls.maxPolarAngle = isShowcase ? Math.PI * 0.60 : Math.PI;
     app.controls.minAzimuthAngle = isShowcase ? -Math.PI * 0.35 : -Infinity;
     app.controls.maxAzimuthAngle = isShowcase ? Math.PI * 0.35 : Infinity;
+    app.applyTouchControls?.();
   }
   if (isShowcase && app.backgroundTexture) { app.backgroundTexture.dispose(); app.backgroundTexture = null; }
   app.updateSceneBackground?.();

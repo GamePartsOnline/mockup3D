@@ -197,5 +197,16 @@ app.controls.enableDamping = false;
 app.controls.autoRotate = false;
 app.controls.minDistance = 1.6;
 app.controls.maxDistance = 10;
+// Ecrans tactiles : rotation plus lente et amortie, deux doigts = zoom seulement (pas de deplacement de la scene).
+app.isTouchDevice = window.matchMedia?.('(pointer: coarse)').matches || new URLSearchParams(location.search).has('tactile');
+app.applyTouchControls = function() {
+  if (!app.isTouchDevice || !app.controls) return;
+  app.controls.enableDamping = true;
+  app.controls.dampingFactor = 0.12;
+  app.controls.rotateSpeed = 0.45;
+  app.controls.zoomSpeed = 0.6;
+  app.controls.enablePan = false;
+};
+app.applyTouchControls();
 applyTheme(savedTheme);
 }
