@@ -58,8 +58,12 @@ export const showcaseTableProduct = {
     const subProducts = [], interactiveWrappers = [];
     room.traverse(c => { if (c.userData?.isBusinessCard || c.userData?.isCallistoBook || c.userData?.isGpoBoard) interactiveWrappers.push(c); });
     let oneSidedCanvas = null, oneSidedTex = null, twoSidedCanvas = null, twoSidedTex = null, arcadeCanvas = null, arcadeTex = null, bandCanvas = null, bandTex = null;
+    let lastDecalsArgs = null;
 
-    for (const item of SHOWCASE_LAYOUT) {
+    function addShowcaseProduct(item) {
+      if (subProducts.some(p => p.key === item.key)) return;
+      if (app?.isProductActive && !app.isProductActive(item.key)) return;
+
       const sub = item.def.create();
       const wrapper = new THREE.Group();
       wrapper.name = 'showcase_prod_' + item.key;
@@ -72,8 +76,7 @@ export const showcaseTableProduct = {
       const exactY = item.wallMounted ? item.pos[1] : (!box.isEmpty() ? (item.floorY ?? 0.001) - box.min.y : item.pos[1]);
       wrapper.position.set(item.pos[0], exactY, item.pos[2]);
       const currentPrice = app?.getProductPrice ? (app.getProductPrice(item.key) || item.price) : item.price;
-      const isActive = app?.isProductActive ? app.isProductActive(item.key) : true;
-      wrapper.visible = isActive;
+      wrapper.visible = true;
       wrapper.userData = {
         showcaseProductKey: item.key,
         showcaseLabel: item.label,
@@ -90,8 +93,22 @@ export const showcaseTableProduct = {
       interactiveWrappers.push(wrapper);
     }
 
+    function syncProducts() {
+      if (app && app.productsConfigLoaded === false) return;
+      const beforeCount = subProducts.length;
+      for (const item of SHOWCASE_LAYOUT) {
+        addShowcaseProduct(item);
+      }
+      if (subProducts.length > beforeCount && lastDecalsArgs) {
+        applyDecals(lastDecalsArgs.texture, lastDecalsArgs.isTwoSided, lastDecalsArgs.canvas, lastDecalsArgs.heartTexture);
+      }
+    }
+
+    syncProducts();
+
     function applyDecals(texture, isTwoSided, canvas, heartTexture) {
       if (!canvas) return;
+      lastDecalsArgs = { texture, isTwoSided, canvas, heartTexture };
 
       for (const { key, sub } of subProducts) {
         // Filtrage strict : chaque objet du showroom ne reçoit le visuel QUE s'il est compatible avec cet objet
@@ -196,12 +213,13 @@ export const showcaseTableProduct = {
     }
 
     function clearDecals() {
+      lastDecalsArgs = null;
       for (const { sub } of subProducts) {
         sub.clearDecals?.();
         if (sub.topMaterial && sub.type !== '3d-decal') { sub.topMaterial.map = null; sub.topMaterial.needsUpdate = true; }
       }
     }
 
-    return { group, topMaterial: dummyMat, baseMaterial: dummyMat, applyDecals, clearDecals, interactiveWrappers, type: '3d-decal', isShowcase: true, printAspect: 1.0, printable: [240, 200] };
+    return { group, topMaterial: dummyMat, baseMaterial: dummyMat, applyDecals, clearDecals, syncProducts, interactiveWrappers, type: '3d-decal', isShowcase: true, printAspect: 1.0, printable: [240, 200] };
   }
 };

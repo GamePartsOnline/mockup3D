@@ -134,6 +134,7 @@ function enforceAntiCollision(activeItems) {
 // Gestion dynamique des produits (statut actif/inactif, tarifs, dimensions)
 export function register(app) {
   app.productsConfig = [];
+  app.productsConfigLoaded = false;
   app.enforceTableAntiCollision = enforceAntiCollision;
 
   app.isProductActive = function isProductActive(key) {
@@ -154,6 +155,7 @@ export function register(app) {
 
   app.refreshShowcaseVisibility = function refreshShowcaseVisibility() {
     if (!app.scene) return;
+    app.product?.syncProducts?.();
     const tableItems = [];
 
     app.scene.traverse(c => {
@@ -271,6 +273,7 @@ export function register(app) {
         const data = await res.json();
         if (Array.isArray(data) && data.length > 0) {
           app.productsConfig = data;
+          app.productsConfigLoaded = true;
           app.syncProductSelectOptions();
           app.refreshShowcaseVisibility();
           app.renderShopCatalog?.();
@@ -280,6 +283,8 @@ export function register(app) {
     } catch (err) {
       console.warn('Impossible de charger /api/products, utilisation du cache par defaut');
     }
+    app.productsConfigLoaded = true;
+    app.refreshShowcaseVisibility();
     return app.productsConfig;
   };
 }
