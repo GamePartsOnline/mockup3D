@@ -5,7 +5,8 @@ import { fileURLToPath } from 'node:url';
 import { authorizeAdmin, json, readJson } from './security.js';
 
 const root = path.dirname(path.dirname(fileURLToPath(import.meta.url)));
-const dataFile = path.join(root, 'server', 'data', 'consignment.json');
+// DATA_DIR : dossier de donnees persistant (volume Coolify), sinon server/data.
+const dataFile = path.join(process.env.DATA_DIR || path.join(root, 'server', 'data'), 'consignment.json');
 
 export async function getConsignment(req, res) {
   if (!authorizeAdmin(req, res)) return;

@@ -5,7 +5,8 @@ import { fileURLToPath } from 'node:url';
 import { json, readJson, authorizeAdmin } from './security.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
-const discountsFile = path.join(__dirname, 'data', 'discounts.json');
+// DATA_DIR : dossier de donnees persistant (volume Coolify), sinon server/data.
+const discountsFile = path.join(process.env.DATA_DIR || path.join(__dirname, 'data'), 'discounts.json');
 
 async function loadDiscounts() {
   try {
@@ -30,6 +31,7 @@ async function loadDiscounts() {
 
 async function saveDiscounts(data) {
   try {
+    await fs.mkdir(path.dirname(discountsFile), { recursive: true });
     await fs.writeFile(discountsFile, JSON.stringify(data, null, 2), 'utf8');
     return true;
   } catch (err) {

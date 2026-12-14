@@ -6,7 +6,8 @@ import { fileURLToPath } from 'node:url';
 import { json, readJson, authorizeAdmin, clientAddress } from './security.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
-const dataDir = path.join(__dirname, 'data');
+// DATA_DIR : dossier de donnees persistant (volume Coolify), sinon server/data.
+const dataDir = process.env.DATA_DIR || path.join(__dirname, 'data');
 const clientsFile = path.join(dataDir, 'clients.json');
 const clientsTrashFile = path.join(dataDir, 'clients_trash.json');
 const submissionsDir = path.join(__dirname, '..', 'submissions');
