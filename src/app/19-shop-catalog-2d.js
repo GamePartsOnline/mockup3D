@@ -13,7 +13,7 @@ const SHOP_ITEMS = [
   { key: 'coaster', cat: 'deco', name: 'Sous-verre carré', price: '8,00 €', dim: '90 × 90 × 3 mm', desc: 'Finition brillante sublimée avec sous-face liège isolante.' },
   { key: 'coasterRound', cat: 'deco', name: 'Sous-verre rond', price: '8,00 €', dim: 'Ø 90 × 3 mm', desc: 'Format circulaire brillant pour embellir votre table.' },
   { key: 'magnetSquare', cat: 'deco', name: 'Aimant carré 5 × 5 cm', price: '6,00 €', dim: '50 × 50 × 2 mm', desc: 'Bloc acrylique transparent aux coins arrondis, image vue par transparence, dos entièrement aimanté noir.' },
-  { key: 'aluPlateA4', cat: 'deco', name: 'Plaque aluminium A4', price: '-- €', dim: '297 × 210 × 1 mm', desc: 'Aluminium blanc 1 mm imprimé par sublimation, coins arrondis, rendu brillant et durable, à accrocher au mur.' },
+  { key: 'aluPlateA4', cat: 'deco', name: 'Plaque aluminium A4', price: '20,00 €', dim: '297 × 210 × 1 mm', desc: 'Aluminium blanc 1 mm imprimé par sublimation, coins arrondis, rendu brillant et durable, à accrocher au mur.' },
   { key: 'keychainRect', cat: 'bureau', name: 'Porte-clés rectangle', price: '6,00 €', dim: '40 × 60 × 3 mm', desc: 'Polymère Unisub FRP haute résistance avec anneau métal.' },
   { key: 'keychainRound', cat: 'bureau', name: 'Porte-clés rond', price: '6,00 €', dim: 'Ø 63.5 × 2.3 mm', desc: 'Unisub FRP rond, impression éclatante sur deux faces.' },
   { key: 'keychainHeart', cat: 'bureau', name: 'Porte-clés Cœur', price: '6,00 €', dim: '57 × 63 mm', desc: 'Forme cœur romantique avec deux faces imprimables.' },

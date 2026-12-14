@@ -23,7 +23,7 @@ export const SHOWCASE_LAYOUT = [
   // Accroché au mur décalé vers la droite et surélevé : Poster 80×60 cm sans cadre
   { key: 'poster', def: posterProduct, label: 'Poster 80 × 60 cm (Sans cadre)', price: '25,00 €', pos: [1.25, 0.95, -1.10], scale: 0.92, rot: [0, 0, 0], wallMounted: true },
   // Accrochée au mur entre la borne d'arcade et le poster, même hauteur de centre que le poster : Plaque alu A4
-  { key: 'aluPlateA4', def: aluPlateA4Product, label: 'Plaque aluminium A4 (297×210×1 mm)', price: '-- €', pos: [-0.68, 0.95, -1.10], scale: 0.92, rot: [0, 0, 0], wallMounted: true },
+  { key: 'aluPlateA4', def: aluPlateA4Product, label: 'Plaque aluminium A4 (297×210×1 mm)', price: '20,00 €', pos: [-0.68, 0.95, -1.10], scale: 0.92, rot: [0, 0, 0], wallMounted: true },
   // Rangée arrière (décalée à droite sur la table) : T-shirt, Coussin, Poster A4, Casquette, Mug
   { key: 'tshirt3D', def: tshirt3DProduct, label: 'T-shirt 3D (A4 210×297 mm)', price: '20,00 €', pos: [-0.63, 0.517, -0.45], scale: 2.35, rot: [0, 0.12, 0], withStand: true },
   { key: 'cushion', def: cushionProduct, label: 'Housse de coussin (400×400×150 mm)', price: '17,00 €', pos: [0.80, 0.111, -0.45], scale: 0.50, rot: [0, -0.04, 0] },
