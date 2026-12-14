@@ -41,7 +41,7 @@ document.querySelector('#imageInput').addEventListener('change', async e => {
         }
         const item = {
           id: `${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
-          name: file.name, img, scale: 1, scaleX: 1, scaleY: 1, x: 0, y: 0, rotation: 0, fitMode: 'contain',
+          name: file.name, mime: file.type || '', img, scale: 1, scaleX: 1, scaleY: 1, x: 0, y: 0, rotation: 0, fitMode: 'contain',
           side: defSide
         };
         app.imagesList.push(item);

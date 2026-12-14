@@ -94,15 +94,16 @@ app.executeSubmission = async function executeSubmission(clientData) {
             canvas.height = item.img.naturalHeight || item.img.height || 800;
             const ctx = canvas.getContext('2d');
             ctx.drawImage(item.img, 0, 0);
-            const dataUrl = canvas.toDataURL('image/png');
+            // Photo d'origine en JPEG : la garder en JPEG (4 à 5 fois plus légère qu'un PNG), sinon PNG (transparence).
+            const isPhoto = /jpe?g|heic|heif/i.test(item.mime || '') || /\.(jpe?g|heic|heif)$/i.test(item.name || '');
             const cleanName = (item.name || `visuel-${idx + 1}`).toLowerCase().replace(/[^a-z0-9]+/g, '-').slice(0, 30);
-            addPng(`visuel-source-${idx + 1}-${cleanName}.png`, dataUrl);
-            if (idx === 0) {
-              addPng('visuel_client.png', dataUrl);
+            if (isPhoto) {
+              files.push({ name: `visuel-source-${idx + 1}-${cleanName}.jpg`, type: 'image/jpeg', data: canvas.toDataURL('image/jpeg', 0.92) });
+            } else {
+              addPng(`visuel-source-${idx + 1}-${cleanName}.png`, canvas.toDataURL('image/png'));
             }
           } else if (item.url && item.url.startsWith('data:image/')) {
             addPng(`visuel-source-${idx + 1}.png`, item.url);
-            if (idx === 0) addPng('visuel_client.png', item.url);
           }
         } catch (err) {
           console.warn('Erreur export visuel source:', err);
@@ -132,7 +133,8 @@ app.executeSubmission = async function executeSubmission(clientData) {
       app.renderer.render(app.scene, app.camera);
     }
     if (button) button.textContent = 'Envoi des fichiers…';
-    try {
+    // Vidéo seulement si le navigateur sait l'encoder lui-même (sinon 32 Mo à télécharger sur le téléphone).
+    if (window.VideoEncoder) try {
       const vPromise = app.exportMp4({ download: false });
       const tPromise = new Promise((_, rej) => setTimeout(() => rej(new Error('timeout')), 4000));
       const video = await Promise.race([vPromise, tPromise]);
@@ -175,12 +177,8 @@ app.executeSubmission = async function executeSubmission(clientData) {
         body: JSON.stringify(payload)
       });
     } catch (networkErr) {
-      // Mode Stand Salon Hors-Ligne : stockage local dans le navigateur pour synchronisation ultérieure
-      const offlineOrders = JSON.parse(localStorage.getItem('mockup3d_stand_orders') || '[]');
-      offlineOrders.push(payload);
-      localStorage.setItem('mockup3d_stand_orders', JSON.stringify(offlineOrders));
-      app.showToast('Commande enregistrée hors-ligne (Mode Stand) ! Elle sera synchronisée au retour en ligne.');
-      return true;
+      // Le stockage du navigateur (environ 5 Mo) ne peut pas contenir une commande avec ses images.
+      throw new Error('Connexion perdue pendant l’envoi. Vérifiez le réseau puis renvoyez votre création.');
     }
 
     const result = await response.json();
