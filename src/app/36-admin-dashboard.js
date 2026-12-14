@@ -371,9 +371,6 @@ export function register(app) {
     const activeToggle = document.querySelector('#psActiveToggle');
     if (activeToggle) activeToggle.checked = prod.active !== false;
 
-    const costInp = document.querySelector('#psCostPrice');
-    if (costInp) costInp.value = prod.costPrice || '';
-
     const timeInp = document.querySelector('#psTimeMinutes');
     if (timeInp) timeInp.value = prod.timeMinutes ?? 5;
 
@@ -475,7 +472,6 @@ export function register(app) {
 
     p.category = document.querySelector('#psCategory')?.value.trim() || p.category;
     p.active = document.querySelector('#psActiveToggle')?.checked ?? true;
-    p.costPrice = document.querySelector('#psCostPrice')?.value.trim() || p.costPrice;
     p.timeMinutes = Number.parseFloat(document.querySelector('#psTimeMinutes')?.value) || p.timeMinutes;
     p.creationCost = document.querySelector('#psCreationCost')?.value.trim() || p.creationCost;
     p.consumablesCost = document.querySelector('#psConsumablesCost')?.value.trim() || p.consumablesCost;

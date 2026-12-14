@@ -15,3 +15,4 @@ server/data/clients.json
 server/data/clients_trash.json
 server/data/consignment.json
 server/data/discounts.json
+server/data/products-cost-local.json

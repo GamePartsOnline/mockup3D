@@ -15,11 +15,11 @@ async function readProducts() {
   return [];
 }
 
-// Liste publique : sans le cout d'achat (reserve a l'atelier).
+// Liste publique : uniquement les donnees catalogue (aucun prix d'achat).
 export async function getProducts(req, res) {
   try {
     const list = await readProducts();
-    return json(res, 200, list.map(({ costPrice, ...publicFields }) => publicFields));
+    return json(res, 200, list);
   } catch {
     return json(res, 500, { error: 'Erreur lors du chargement des produits.' });
   }
@@ -50,7 +50,6 @@ export async function updateProducts(req, res) {
       key: String(item.key || item.id),
       name: String(item.name || ''),
       category: String(item.category || 'deco'),
-      costPrice: String(item.costPrice || ''),
       price: String(item.price || ''),
       priceNumber: typeof item.priceNumber === 'number' ? item.priceNumber : Number.parseFloat(String(item.price || '').replace(',', '.')) || 0,
       stockQuantity: typeof item.stockQuantity === 'number' ? item.stockQuantity : (Number.parseInt(item.stockQuantity) || 0),
