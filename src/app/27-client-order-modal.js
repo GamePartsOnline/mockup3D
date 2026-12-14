@@ -67,16 +67,10 @@ export function register(app) {
       if (connectedWrap) connectedWrap.style.display = 'none';
       if (manualWrap) manualWrap.style.display = 'flex';
 
-      try {
-        const saved = JSON.parse(localStorage.getItem(STORAGE_KEY) || '{}');
-        if (saved.nom) document.querySelector('#orderNom').value = saved.nom;
-        if (saved.prenom) document.querySelector('#orderPrenom').value = saved.prenom;
-        if (saved.adresse) document.querySelector('#orderAdresse').value = saved.adresse;
-        if (saved.codePostal) document.querySelector('#orderCodePostal').value = saved.codePostal;
-        if (saved.ville) document.querySelector('#orderVille').value = saved.ville;
-        if (saved.email) document.querySelector('#orderEmail').value = saved.email;
-        if (saved.telephone) document.querySelector('#orderTelephone').value = saved.telephone;
-      } catch {}
+      // Borne partagée : jamais de coordonnées du client précédent.
+      try { localStorage.removeItem(STORAGE_KEY); } catch {}
+      ['#orderNom', '#orderPrenom', '#orderAdresse', '#orderCodePostal', '#orderVille', '#orderEmail', '#orderTelephone']
+        .forEach(sel => { const el = document.querySelector(sel); if (el) el.value = ''; });
     }
 
     // Gestion des Favoris
@@ -158,9 +152,6 @@ export function register(app) {
       const loader = app.addImageFromUrl || app.loadCatalogImageDirect;
       if (fav.visualUrl && loader) {
         loader(fav.visualUrl, fav.visualName || 'Visuel favori');
-      } else if (fav.folder && loader) {
-        const visUrl = `/api/admin/submissions/file?folder=${encodeURIComponent(fav.folder)}&file=visuel_client.png`;
-        loader(visUrl, 'Visuel favori');
       }
     }, 250);
     app.showToast(`Création favorite rechargée : ${fav.product || 'Objet'}`);
@@ -420,10 +411,6 @@ export function initialize(app) {
       return;
     }
     if (errBox) errBox.style.display = 'none';
-
-    try {
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(check.data));
-    } catch {}
 
     const originalText = confirmBtn.textContent;
     confirmBtn.disabled = true;

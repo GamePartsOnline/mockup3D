@@ -752,7 +752,7 @@ export function register(app) {
         if (!text) return;
         sendMsgBtn.disabled = true;
         try {
-          const res = await fetch('/api/submissions/message', {
+          const res = await fetch('/api/admin/submissions/message', {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({ folder: item.folder, text, sender: 'admin' })

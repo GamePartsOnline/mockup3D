@@ -201,12 +201,14 @@ export function initialize(app) {
     }
     if (wrapper?.userData?.isCallistoBook) {
       resetHoveredWrapper();
-      window.open('https://www.callistoarts.com', '_blank');
+      app.customConfirm?.('Ouvrir le site Callisto Arts dans un nouvel onglet ?', { title: 'Callisto Arts', confirmText: 'Ouvrir le site' })
+        .then(ok => { if (ok) window.open('https://www.callistoarts.com', '_blank', 'noopener'); });
       return;
     }
     if (wrapper?.userData?.isGpoBoard) {
       resetHoveredWrapper();
-      window.open('https://www.gposarl.com', '_blank');
+      app.customConfirm?.('Ouvrir le site GPO SARL dans un nouvel onglet ?', { title: 'GPO SARL', confirmText: 'Ouvrir le site' })
+        .then(ok => { if (ok) window.open('https://www.gposarl.com', '_blank', 'noopener'); });
       return;
     }
     if (wrapper?.userData?.showcaseProductKey) {

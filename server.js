@@ -4,9 +4,9 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { json, secureHeaders } from './server/security.js';
 import { mailConfigured, submit } from './server/submissions.js';
-import { getCatalog, saveCatalog, proposeCatalogItem, emptyCatalogTrash } from './server/catalog.js';
+import { getCatalog, saveCatalog, emptyCatalogTrash } from './server/catalog.js';
 import { getCategories, saveCategories } from './server/categories.js';
-import { getSubmissions, serveSubmissionFile, updateSubmissionStatus, updateSubmissionChecks, deleteSubmission, downloadSubmissionZip, exportSubmissionsCsv, getClientOrders, addSubmissionMessage, adminCreateProposition, clientApproveBat, rejectSubmission, updateSubmissionDetails } from './server/admin-submissions.js';
+import { getSubmissions, serveSubmissionFile, updateSubmissionStatus, updateSubmissionChecks, deleteSubmission, downloadSubmissionZip, exportSubmissionsCsv, addSubmissionMessage, adminCreateProposition, clientApproveBat, rejectSubmission, updateSubmissionDetails } from './server/admin-submissions.js';
 import { getProducts, updateProducts, toggleProductStatus } from './server/products-manager.js';
 import { getConsignment, saveConsignment } from './server/consignment-manager.js';
 import { adminGetClients, adminDeleteClient, adminPurgeTestClients, adminSaveClient, adminRestoreClients, adminGetClientsTrash, adminRestoreLastClient, adminRestoreSpecificClient, clientRegister, clientLogin, clientGetProfile, clientUpdateProfile, clientSendMessage, initClientsData } from './server/clients-manager.js';
@@ -35,9 +35,6 @@ const server = http.createServer(async (req, res) => {
     }
     if (route === '/api/catalog-images/empty-trash' && req.method === 'POST') {
       return await emptyCatalogTrash(req, res);
-    }
-    if (route === '/api/catalog-images/propose' && req.method === 'POST') {
-      return await proposeCatalogItem(req, res);
     }
     if (route === '/api/catalog-categories' && req.method === 'GET') {
       return await getCategories(req, res);
@@ -84,9 +81,6 @@ const server = http.createServer(async (req, res) => {
     }
     if (route === '/api/admin/submissions/export-csv' && req.method === 'GET') {
       return await exportSubmissionsCsv(req, res);
-    }
-    if (route === '/api/client/orders' && req.method === 'GET') {
-      return await getClientOrders(req, res);
     }
     if (route === '/api/admin/clients' && req.method === 'GET') {
       return await adminGetClients(req, res);
@@ -151,7 +145,7 @@ const server = http.createServer(async (req, res) => {
     if (route === '/api/admin/submissions/proposition' && req.method === 'POST') {
       return await adminCreateProposition(req, res);
     }
-    if (route === '/api/submissions/message' && req.method === 'POST') {
+    if (route === '/api/admin/submissions/message' && req.method === 'POST') {
       return await addSubmissionMessage(req, res);
     }
     if (route === '/api/products' && req.method === 'GET') {

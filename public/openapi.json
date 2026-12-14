@@ -195,16 +195,6 @@
         }
       }
     },
-    "/api/client/orders": {
-      "get": {
-        "tags": ["Espace Client"],
-        "summary": "Historique des commandes du client",
-        "security": [{ "BearerAuth": [] }],
-        "responses": {
-          "200": { "description": "Liste des commandes avec statut de fabrication et BAT 3D." }
-        }
-      }
-    },
     "/api/client/bat/approve": {
       "post": {
         "tags": ["Espace Client"],

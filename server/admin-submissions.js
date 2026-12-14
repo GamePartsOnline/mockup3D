@@ -4,6 +4,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { authorizeAdmin, json, readJson } from './security.js';
 import { createZipBuffer } from './tiny-zip.js';
+import { getClientSession } from './clients-manager.js';
 
 const root = path.dirname(path.dirname(fileURLToPath(import.meta.url)));
 export const submissionsDir = path.join(root, 'submissions');
@@ -482,6 +483,7 @@ export async function getClientOrders(req, res) {
 }
 
 export async function addSubmissionMessage(req, res) {
+  if (!authorizeAdmin(req, res)) return;
   try {
     const body = await readJson(req);
     const folder = path.basename(body.folder || '');
@@ -615,6 +617,8 @@ export async function adminCreateProposition(req, res) {
 
 // Validation directe du BAT par le client depuis son espace
 export async function clientApproveBat(req, res) {
+  const session = getClientSession(req);
+  if (!session) return json(res, 401, { error: 'Session expirée ou invalide. Veuillez vous reconnecter.' });
   try {
     const body = await readJson(req);
     const folder = path.basename(body.folder || '');
@@ -624,6 +628,10 @@ export async function clientApproveBat(req, res) {
     if (!fsSync.existsSync(metaPath)) return json(res, 404, { error: 'Commande introuvable.' });
 
     const data = JSON.parse(await fs.readFile(metaPath, 'utf8'));
+    const owner = String(data.client?.email || '').toLowerCase();
+    if (!owner || owner !== session.email.toLowerCase()) {
+      return json(res, 403, { error: 'Cette commande ne fait pas partie de votre espace.' });
+    }
     data.status = 'bat_valide_client';
     if (!data.checks) data.checks = {};
     data.checks.batConforme = true;
@@ -641,8 +649,7 @@ export async function clientApproveBat(req, res) {
 
     return json(res, 200, {
       ok: true,
-      message: 'BAT validé avec succès ! Votre commande passe immédiatement en cours de fabrication à l’atelier.',
-      submission: data
+      message: 'BAT validé avec succès ! Votre commande passe immédiatement en cours de fabrication à l’atelier.'
     });
   } catch (err) {
     console.error('clientApproveBat error:', err);

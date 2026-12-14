@@ -189,8 +189,6 @@ export function register(app) {
       const isPressed = !!chk.presse;
       const isShipped = !!chk.expedie;
 
-      const batImgSrc = `/api/admin/submissions/file?folder=${encodeURIComponent(order.folder)}&file=bat_mockup.png`;
-      const visImgSrc = `/api/admin/submissions/file?folder=${encodeURIComponent(order.folder)}&file=visuel_client.png`;
 
       return `
         <div class="portal-order-card" data-folder="${order.folder}" style="background:#ffffff; border:1px solid #cbd5e1; border-radius:14px; box-shadow:0 4px 16px rgba(0,0,0,0.04); overflow:hidden;">
@@ -290,17 +288,6 @@ export function register(app) {
               </div>
             ` : ''}
 
-            <!-- Aperçus visuels côte à côte -->
-            <div style="display:grid; grid-template-columns:1fr 1fr; gap:16px;">
-              <div style="background:#f8fafc; border:1px solid #e2e8f0; border-radius:10px; padding:12px; text-align:center;">
-                <span style="font-size:12px; font-weight:700; color:#475569; display:block; margin-bottom:8px;">Aperçu BAT 3D Conforme</span>
-                <img src="${batImgSrc}" alt="BAT 3D" style="max-height:160px; max-width:100%; object-fit:contain; border-radius:8px; background:#ffffff; border:1px solid #cbd5e1;" onerror="this.src='/logo-graph2print.png'" />
-              </div>
-              <div style="background:#f8fafc; border:1px solid #e2e8f0; border-radius:10px; padding:12px; text-align:center;">
-                <span style="font-size:12px; font-weight:700; color:#475569; display:block; margin-bottom:8px;">Visuel & Motif Imprimé</span>
-                <img src="${visImgSrc}" alt="Visuel Client" style="max-height:160px; max-width:100%; object-fit:contain; border-radius:8px; background:#ffffff; border:1px solid #cbd5e1;" onerror="this.src='/logo-graph2print.png'" />
-              </div>
-            </div>
 
             <!-- Actions sur cette commande -->
             <div style="display:flex; justify-content:space-between; align-items:center; border-top:1px solid #f1f5f9; padding-top:12px; flex-wrap:wrap; gap:10px;">
@@ -308,9 +295,6 @@ export function register(app) {
               <div style="display:flex; gap:8px; flex-wrap:wrap;">
                 <button type="button" class="btn-toggle-favorite-order" data-folder="${order.folder}" data-product="${order.product || ''}" data-key="${order.productKey || ''}" style="background:#fffbeb; color:#b45309; border:1px solid #fde68a; border-radius:8px; padding:8px 12px; font-size:12.5px; font-weight:700; cursor:pointer;" title="Conserver cette création en favori">
                   ⭐ Mettre en favori
-                </button>
-                <button type="button" class="btn-reload-studio-order" data-key="${order.productKey || ''}" data-folder="${order.folder}" style="background:#f0fdf4; color:#15803d; border:1px solid #bbf7d0; border-radius:8px; padding:8px 12px; font-size:12.5px; font-weight:700; cursor:pointer;" title="Ouvrir à nouveau cette création dans l'atelier 3D">
-                  🔄 Recharger dans le Studio 3D
                 </button>
                 <button type="button" class="btn-ask-order-msg" data-folder="${order.folder}" style="background:#f5f3ff; color:#7c3aed; border:1px solid #ddd6fe; border-radius:8px; padding:8px 14px; font-size:12.5px; font-weight:700; cursor:pointer;">
                   💬 Contacter le studio
@@ -410,7 +394,10 @@ export function register(app) {
         try {
           const res = await fetch('/api/client/bat/approve', {
             method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
+            headers: {
+              'Content-Type': 'application/json',
+              Authorization: `Bearer ${localStorage.getItem(CLIENT_STORAGE_TOKEN) || ''}`
+            },
             body: JSON.stringify({ folder })
           });
           const data = await res.json();

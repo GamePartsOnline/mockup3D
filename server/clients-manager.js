@@ -3,7 +3,7 @@ import fsSync from 'node:fs';
 import path from 'node:path';
 import crypto from 'node:crypto';
 import { fileURLToPath } from 'node:url';
-import { json, readJson, authorizeAdmin } from './security.js';
+import { json, readJson, authorizeAdmin, clientAddress } from './security.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const dataDir = path.join(__dirname, 'data');
@@ -20,7 +20,37 @@ function hashPassword(password) {
   return `${salt}:${hash}`;
 }
 
+// Ancien mot de passe partage attribue automatiquement : toujours refuse.
+const LEGACY_SHARED_PASSWORD = 'Client123!';
+
+// Limite des essais de connexion : 10 echecs par adresse IP et par 15 minutes.
+const loginFailures = new Map();
+const LOGIN_WINDOW_MS = 15 * 60 * 1000;
+const LOGIN_MAX_FAILURES = 10;
+
+function loginBlocked(ip) {
+  const entry = loginFailures.get(ip);
+  if (!entry) return false;
+  if (Date.now() - entry.start > LOGIN_WINDOW_MS) { loginFailures.delete(ip); return false; }
+  return entry.count >= LOGIN_MAX_FAILURES;
+}
+
+function recordLoginFailure(ip) {
+  const entry = loginFailures.get(ip);
+  if (!entry || Date.now() - entry.start > LOGIN_WINDOW_MS) loginFailures.set(ip, { start: Date.now(), count: 1 });
+  else entry.count += 1;
+}
+
+// Session client valide a partir de l'en-tete Authorization, ou null.
+export function getClientSession(req) {
+  const token = String(req.headers.authorization || '').replace(/^Bearer\s+/i, '').trim();
+  const session = token ? clientSessions.get(token) : null;
+  if (!session || session.expiresAt < Date.now()) return null;
+  return session;
+}
+
 function verifyPassword(password, stored) {
+  if (password === LEGACY_SHARED_PASSWORD) return false;
   try {
     if (!stored || !stored.includes(':')) return false;
     const [salt, hash] = stored.split(':');
@@ -564,10 +594,16 @@ export async function clientLogin(req, res) {
       return json(res, 400, { error: 'Courriel et mot de passe requis.' });
     }
 
+    const ip = clientAddress(req);
+    if (loginBlocked(ip)) {
+      return json(res, 429, { error: 'Trop de tentatives. Réessayez dans quelques minutes.' });
+    }
+
     const clients = await loadClients();
     const client = clients.find(c => c.email.toLowerCase() === email);
 
     if (!client || !verifyPassword(password, client.passwordHash)) {
+      recordLoginFailure(ip);
       return json(res, 401, { error: 'Identifiants incorrects. Vérifiez votre courriel et votre mot de passe.' });
     }
 
@@ -953,6 +989,10 @@ export async function clientSendMessage(req, res) {
       const subPath = path.join(submissionsDir, safeFolder, 'submission.json');
       if (fsSync.existsSync(subPath)) {
         const subData = JSON.parse(await fs.readFile(subPath, 'utf8'));
+        const owner = String(subData.client?.email || '').toLowerCase();
+        if (!owner || owner !== session.email.toLowerCase()) {
+          return json(res, 403, { error: 'Cette commande ne fait pas partie de votre espace.' });
+        }
         if (!Array.isArray(subData.messages)) subData.messages = [];
         subData.messages.push(newMsg);
         subData.messages.push(aiResponse);
