@@ -243,8 +243,9 @@
     "priceNumber": 15,
     "stockQuantity": 7,
     "dim": "Front 120 × 65 mm",
-    "active": false,
-    "badge": "",
+    "active": true,
+    "comingSoon": true,
+    "badge": "À venir",
     "desc": "Casquette réglable avec personnalisation bombée sur la face avant."
   },
   {
