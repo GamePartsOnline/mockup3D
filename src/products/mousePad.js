@@ -17,7 +17,7 @@ export const mousePadProduct = {
     const group = new THREE.Group();
     const shape = roundedRect(2.4, 2, 0.13);
     const baseGeo = new THREE.ExtrudeGeometry(shape, { depth: 0.03, bevelEnabled: true, bevelSegments: 4, bevelSize: 0.018, bevelThickness: 0.012, curveSegments: 16 });
-    baseGeo.rotateX(Math.PI / 2); baseGeo.translate(0, -0.045, 0);
+    baseGeo.rotateX(Math.PI / 2); baseGeo.translate(0, -0.014, 0);
     const baseMaterial = new THREE.MeshStandardMaterial({ color: 0x101318, roughness: 0.7, metalness: 0.02 });
     const base = new THREE.Mesh(baseGeo, baseMaterial);
     base.castShadow = true; base.receiveShadow = true; group.add(base);

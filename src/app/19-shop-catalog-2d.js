@@ -109,13 +109,17 @@ export function initialize(app) {
       const thumb = app.shopThumbnails[item.key] || getProductThumbnail(item.key);
       const displayPrice = (app?.getProductPrice && app.getProductPrice(item.key)) || item.price;
       const prodMeta = (app?.productsConfig || []).find(p => p.key === item.key || p.id === item.key);
+      const isComingSoon = !!prodMeta?.comingSoon;
       const stock = prodMeta?.stockQuantity !== undefined ? Number.parseInt(prodMeta.stockQuantity) : 10;
-      const stockTag = (stock === 0)
-        ? `<span class="shop-card-stock" style="display:inline-block; font-size:10.5px; font-weight:700; color:#d97706; background:#fef3c7; border:1px solid #fde047; padding:2px 8px; border-radius:4px; margin-top:4px;">Sur demande - En réappro</span>`
-        : `<span class="shop-card-stock" style="display:inline-block; font-size:10.5px; font-weight:600; color:#059669; margin-top:4px;">✓ En stock</span>`;
+      const badgeLabel = isComingSoon ? 'À venir · Simulation 3D' : item.badge;
+      const stockTag = isComingSoon
+        ? `<span class="shop-card-stock" style="display:inline-block; font-size:10.5px; font-weight:700; color:#7c3aed; background:#f3e8ff; border:1px solid #d8b4fe; padding:2px 8px; border-radius:4px; margin-top:4px;">Bientôt disponible (simulation)</span>`
+        : (stock === 0)
+          ? `<span class="shop-card-stock" style="display:inline-block; font-size:10.5px; font-weight:700; color:#d97706; background:#fef3c7; border:1px solid #fde047; padding:2px 8px; border-radius:4px; margin-top:4px;">Sur demande - En réappro</span>`
+          : `<span class="shop-card-stock" style="display:inline-block; font-size:10.5px; font-weight:600; color:#059669; margin-top:4px;">✓ En stock</span>`;
 
       card.innerHTML = `
-        <div class="shop-card-badge-wrap">${item.badge ? `<span class="shop-badge">${item.badge}</span>` : '<span></span>'}</div>
+        <div class="shop-card-badge-wrap">${badgeLabel ? `<span class="shop-badge">${badgeLabel}</span>` : '<span></span>'}</div>
         <div class="shop-thumb-3d-wrap">
           <img src="${thumb}" alt="${item.name}" class="shop-thumb-3d-img" />
           <img src="/logo-graph2print.png" alt="Graph2Print" class="shop-thumb-logo-overlay shop-thumb-logo-${item.key}" />
@@ -126,7 +130,7 @@ export function initialize(app) {
           <div class="shop-card-meta"><span class="shop-card-dim">${item.dim}</span><span class="shop-card-price">${displayPrice}</span></div>
           <div style="margin-top:2px;">${stockTag}</div>
         </div>
-        <button type="button" class="shop-card-btn primary" data-product="${item.key}">Personnaliser cet objet</button>
+        <button type="button" class="shop-card-btn primary" data-product="${item.key}">${isComingSoon ? 'Simuler en 3D' : 'Personnaliser cet objet'}</button>
       `;
       card.onclick = () => {
         app.switchToProduct(item.key);

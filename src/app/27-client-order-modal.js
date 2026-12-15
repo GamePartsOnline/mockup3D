@@ -2,14 +2,6 @@
 const STORAGE_KEY = 'mockup3d_client_coords';
 const FAVORITES_STORAGE_KEY = 'mockup3d_favorite_orders';
 
-const PROMO_CODES = {
-  'CADEAU': { type: 'percent', val: 20, label: 'Code CADEAU (-20%)' },
-  'NOEL2026': { type: 'percent', val: 25, label: 'Spécial Noël (-25%)' },
-  'BIENVENUE': { type: 'percent', val: 15, label: 'Bienvenue (-15%)' },
-  'VIP10': { type: 'percent', val: 10, label: 'Remise VIP (-10%)' },
-  'G2P5': { type: 'fixed', val: 5.0, label: 'Bon d’achat Graph2Print (-5 €)' }
-};
-
 export function register(app) {
   app.orderCart = [];
   app.appliedDiscount = null;
@@ -24,6 +16,11 @@ export function register(app) {
     const isAct = app.isProductActive ? app.isProductActive(curKey) : true;
     if (!isAct) {
       app.showToast('Cet article est actuellement désactivé et indisponible à la commande.');
+      return;
+    }
+    const prodMeta = (app?.productsConfig || []).find(p => p.key === curKey || p.id === curKey);
+    if (prodMeta?.comingSoon) {
+      app.showToast('Ce produit est bientôt disponible : simulation 3D uniquement, commande non ouverte.');
       return;
     }
     const hasVisual = (app.imagesList && app.imagesList.length > 0) || (app.textParams?.text && app.textParams.text.trim());
@@ -132,7 +129,7 @@ export function register(app) {
     }
 
     wrap.style.display = 'flex';
-    select.innerHTML = '<option value="">⭐ Sélectionner une création précédente…</option>' +
+    select.innerHTML = '<option value="">Sélectionner une création précédente…</option>' +
       allFavs.map(f => `<option value="${f.folder || f.id}">${f.product} (${f.id || 'Favori'})</option>`).join('');
 
     select.onchange = () => {
@@ -218,10 +215,23 @@ export function register(app) {
     let discountAmount = 0;
 
     if (app.appliedDiscount) {
+      let eligibleTotal = brutTotal;
+      const targetProd = app.appliedDiscount.targetProduct;
+      if (targetProd) {
+        eligibleTotal = (app.currentProductKey === targetProd ? currentItemTotal : 0);
+        if (Array.isArray(app.orderCart)) {
+          app.orderCart.forEach(it => {
+            if (it.productKey === targetProd) {
+              const itNum = parseFloat(String(it.unitPrice || '17').replace(',', '.').replace(/[^0-9.]/g, '')) || 17.0;
+              eligibleTotal += itNum * (it.quantity || 1);
+            }
+          });
+        }
+      }
       if (app.appliedDiscount.type === 'percent') {
-        discountAmount = brutTotal * (app.appliedDiscount.val / 100);
+        discountAmount = eligibleTotal * (app.appliedDiscount.val / 100);
       } else if (app.appliedDiscount.type === 'fixed') {
-        discountAmount = Math.min(brutTotal, app.appliedDiscount.val);
+        discountAmount = Math.min(eligibleTotal, app.appliedDiscount.val);
       }
       finalTotal = Math.max(0, brutTotal - discountAmount);
     }
@@ -329,45 +339,54 @@ export function initialize(app) {
     if (codeFeedback) codeFeedback.style.display = 'block';
 
     try {
+      const curQty = Math.max(1, parseInt(document.querySelector('#orderQuantity')?.value || '1', 10));
+      const curUnit = parseFloat((document.querySelector('#orderBatProductPrice')?.textContent || '17').replace(',', '.').replace(/[^0-9.]/g, '')) || 17.0;
+      const items = [{ productKey: app.currentProductKey || '', subtotal: curUnit * curQty }];
+      if (Array.isArray(app.orderCart)) {
+        app.orderCart.forEach(it => {
+          const itNum = parseFloat(String(it.unitPrice || '17').replace(',', '.').replace(/[^0-9.]/g, '')) || 17.0;
+          items.push({ productKey: it.productKey || '', subtotal: itNum * (it.quantity || 1) });
+        });
+      }
+      const subtotal = items.reduce((s, i) => s + i.subtotal, 0);
+
       const res = await fetch('/api/discounts/apply', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ code: raw, subtotal: 100 })
+        body: JSON.stringify({ code: raw, subtotal, items })
       });
       const data = await res.json();
       if (res.ok && data.ok && data.coupon) {
         const c = data.coupon;
-        app.appliedDiscount = { type: c.type, val: c.value, label: c.label, code: c.code };
+        app.appliedDiscount = { type: c.type, val: c.value, label: c.label, code: c.code, targetProduct: c.targetProduct || '' };
         if (codeFeedback) {
           codeFeedback.style.background = '#ecfdf5';
           codeFeedback.style.color = '#059669';
-          codeFeedback.textContent = `✓ ${c.label} appliquée avec succès !`;
+          codeFeedback.textContent = `✓ Remise appliquée : ${c.label}`;
         }
         app.updateOrderTotalCalc?.();
         app.showToast?.(`Code cadeau ${c.code} activé !`);
         return;
       }
+      if (!res.ok && data.error) {
+        app.appliedDiscount = null;
+        if (codeFeedback) {
+          codeFeedback.style.background = '#fef2f2';
+          codeFeedback.style.color = '#dc2626';
+          codeFeedback.textContent = data.error;
+        }
+        app.updateOrderTotalCalc?.();
+        return;
+      }
     } catch {}
 
-    if (PROMO_CODES[raw]) {
-      const promo = PROMO_CODES[raw];
-      app.appliedDiscount = { ...promo, code: raw };
-      if (codeFeedback) {
-        codeFeedback.style.background = '#ecfdf5';
-        codeFeedback.style.color = '#059669';
-        codeFeedback.textContent = `✓ ${promo.label} appliquée avec succès !`;
-      }
-      app.updateOrderTotalCalc?.();
-      app.showToast?.(`Code promo ${raw} activé !`);
-    } else {
-      app.appliedDiscount = null;
-      if (codeFeedback) {
-        codeFeedback.style.background = '#fef2f2';
-        codeFeedback.style.color = '#dc2626';
-        codeFeedback.textContent = 'Ce code cadeau n’est pas valide ou est expiré.';
-      }
-      app.updateOrderTotalCalc?.();
+    app.appliedDiscount = null;
+    if (codeFeedback) {
+      codeFeedback.style.background = '#fef2f2';
+      codeFeedback.style.color = '#dc2626';
+      codeFeedback.textContent = 'Ce code cadeau n’est pas valide ou est expiré.';
     }
+    app.updateOrderTotalCalc?.();
   });
 
   // Bouton Ajouter au Panier (Multi-produits)

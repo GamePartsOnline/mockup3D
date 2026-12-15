@@ -216,8 +216,9 @@
     "priceNumber": 17,
     "stockQuantity": 0,
     "dim": "Poitrine cœur 100 × 100 mm",
-    "active": false,
-    "badge": "Populaire",
+    "active": true,
+    "comingSoon": true,
+    "badge": "À venir",
     "desc": "Coton doux haute densité avec impression cœur durable."
   },
   {
@@ -255,7 +256,7 @@
     "priceNumber": 15,
     "stockQuantity": 0,
     "dim": "280 × 195 × 2 mm",
-    "active": false,
+    "active": true,
     "badge": "Cadeau",
     "desc": "120 pièces découpées avec précision sur carton rigide vernis."
   },

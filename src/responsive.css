@@ -6,7 +6,7 @@
  .topbar-actions { display:flex; align-items:center; flex-wrap:wrap; justify-content:flex-end; gap:4px; max-width:calc(100vw - 145px); }
  .client-mode-link,#exportStatus { display:none; }
  .export-group { display:flex; flex-wrap:wrap; gap:5px; }
- .topbar-btn { flex:none; min-height:40px; padding:7px 9px; }
+ .topbar-btn { flex:none; min-height:44px; padding:7px 9px; }
  .client-submit { min-width:135px; width:auto; }
  .panel input,.panel textarea,.panel select,.actions select { max-width:100%; }
  .panel select,.panel textarea,.actions select { font-size:16px; }

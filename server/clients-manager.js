@@ -12,8 +12,60 @@ const clientsFile = path.join(dataDir, 'clients.json');
 const clientsTrashFile = path.join(dataDir, 'clients_trash.json');
 const submissionsDir = path.join(__dirname, '..', 'submissions');
 
-// Sessions en memoire pour les clients connectes : token -> { clientId, email, expiresAt }
+// Sessions persistantes pour les clients connectes : token -> { clientId, email, expiresAt }
+const sessionsFile = path.join(dataDir, 'client-sessions.json');
 const clientSessions = new Map();
+let sessionsLoaded = false;
+
+function ensureSessionsLoaded() {
+  if (sessionsLoaded) return;
+  sessionsLoaded = true;
+  try {
+    if (fsSync.existsSync(sessionsFile)) {
+      const raw = JSON.parse(fsSync.readFileSync(sessionsFile, 'utf8'));
+      const now = Date.now();
+      for (const [tok, sess] of Object.entries(raw || {})) {
+        if (sess && sess.expiresAt > now) clientSessions.set(tok, sess);
+      }
+    }
+  } catch {}
+}
+
+async function saveSessions() {
+  try {
+    await fs.mkdir(dataDir, { recursive: true });
+    const now = Date.now();
+    const obj = {};
+    for (const [tok, sess] of clientSessions.entries()) {
+      if (sess && sess.expiresAt > now) obj[tok] = sess;
+      else clientSessions.delete(tok);
+    }
+    await fs.writeFile(sessionsFile, JSON.stringify(obj), 'utf8');
+  } catch {}
+}
+
+function parseCookie(header, name) {
+  const parts = String(header || '').split(';');
+  for (const p of parts) {
+    const idx = p.indexOf('=');
+    if (idx === -1) continue;
+    if (p.slice(0, idx).trim() === name) return decodeURIComponent(p.slice(idx + 1).trim());
+  }
+  return '';
+}
+
+function setSessionCookie(req, res, token) {
+  const isHttps = req.headers['x-forwarded-proto'] === 'https';
+  const attrs = [
+    `g2p_client_session=${encodeURIComponent(token)}`,
+    'Path=/',
+    'HttpOnly',
+    'SameSite=Lax',
+    `Max-Age=${30 * 24 * 3600}`
+  ];
+  if (isHttps) attrs.push('Secure');
+  res.setHeader('Set-Cookie', attrs.join('; '));
+}
 
 function hashPassword(password) {
   const salt = crypto.randomBytes(16).toString('hex');
@@ -42,11 +94,17 @@ function recordLoginFailure(ip) {
   else entry.count += 1;
 }
 
-// Session client valide a partir de l'en-tete Authorization, ou null.
+// Session client valide a partir de l'en-tete Authorization ou du cookie HttpOnly, ou null.
 export function getClientSession(req) {
-  const token = String(req.headers.authorization || '').replace(/^Bearer\s+/i, '').trim();
+  ensureSessionsLoaded();
+  const bearer = String(req.headers.authorization || '').replace(/^Bearer\s+/i, '').trim();
+  const cookieTok = parseCookie(req.headers.cookie, 'g2p_client_session');
+  const token = bearer || cookieTok;
   const session = token ? clientSessions.get(token) : null;
-  if (!session || session.expiresAt < Date.now()) return null;
+  if (!session || session.expiresAt < Date.now()) {
+    if (token && session) clientSessions.delete(token);
+    return null;
+  }
   return session;
 }
 
@@ -90,7 +148,7 @@ async function loadClients() {
               validList.push({
                 id: `CLI-${Date.now().toString(36).toUpperCase()}-${Math.floor(Math.random() * 900 + 100)}`,
                 email,
-                passwordHash: hashPassword('Client123!'),
+                passwordHash: null,
                 nom: c.nom || 'Client',
                 prenom: c.prenom || '',
                 telephone: c.telephone || '',
@@ -153,7 +211,7 @@ export async function initClientsData() {
             initialClients.push({
               id: `CLI-${Date.now().toString(36).toUpperCase()}-${Math.floor(Math.random() * 900 + 100)}`,
               email,
-              passwordHash: hashPassword('Client123!'),
+              passwordHash: null,
               nom: c.nom || 'Client',
               prenom: c.prenom || '',
               telephone: c.telephone || '',
@@ -195,7 +253,7 @@ export async function recordClientFromOrder(clientInfo, orderDate = new Date().t
   const newClient = {
     id: `CLI-${Date.now().toString(36).toUpperCase()}-${Math.floor(Math.random() * 900 + 100)}`,
     email,
-    passwordHash: hashPassword('Client123!'),
+    passwordHash: null,
     nom: clientInfo.nom || 'Client',
     prenom: clientInfo.prenom || '',
     telephone: clientInfo.telephone || '',
@@ -240,11 +298,22 @@ async function getClientOrdersStats(email) {
               if (!firstDate || new Date(dateStr) < new Date(firstDate)) firstDate = dateStr;
               if (!lastDate || new Date(dateStr) > new Date(lastDate)) lastDate = dateStr;
             }
+            let batFile = '';
+            let visualFile = '';
+            try {
+              const subFiles = await fs.readdir(path.join(submissionsDir, ent.name));
+              const isImg = (f) => /\.(png|jpe?g|webp)$/i.test(f);
+              batFile = subFiles.find(f => isImg(f) && (f.startsWith('mockup-') || f.startsWith('bat_') || f.includes('mockup'))) || '';
+              visualFile = subFiles.find(f => isImg(f) && (f.startsWith('wrap-') || f.startsWith('visuel_') || f.startsWith('visuel-'))) || '';
+            } catch {}
             orders.push({
               id: d.id || ent.name,
               folder: ent.name,
               date: d.date,
               product: d.product || d.productKey || 'Objet personnalisé',
+              productKey: d.productKey || '',
+              batFile,
+              visualFile,
               quantity: d.quantity || 1,
               totalPrice: d.totalPrice || `${val.toFixed(2)} €`,
               status: d.status || 'nouveau',
@@ -291,7 +360,7 @@ export async function adminGetClients(req, res) {
               clients.push({
                 id: `CLI-${Date.now().toString(36).toUpperCase()}-${Math.floor(Math.random() * 900 + 100)}`,
                 email,
-                passwordHash: hashPassword('Client123!'),
+                passwordHash: null,
                 nom: c.nom || 'Client',
                 prenom: c.prenom || '',
                 telephone: c.telephone || '',
@@ -473,7 +542,7 @@ export async function adminSaveClient(req, res) {
       clients.push({
         id: `CLI-${Date.now().toString(36).toUpperCase()}-${Math.floor(Math.random() * 900 + 100)}`,
         email,
-        passwordHash: hashPassword(body.password || 'Client123!'),
+        passwordHash: body.password && body.password !== LEGACY_SHARED_PASSWORD ? hashPassword(body.password) : null,
         nom: String(body.nom || 'Client').trim(),
         prenom: String(body.prenom || '').trim(),
         telephone: String(body.telephone || '').trim(),
@@ -502,6 +571,11 @@ export async function adminSaveClient(req, res) {
 
 export async function clientRegister(req, res) {
   try {
+    const ip = clientAddress(req);
+    if (loginBlocked(ip)) {
+      return json(res, 429, { error: 'Trop de tentatives. Réessayez dans quelques minutes.' });
+    }
+
     const body = await readJson(req);
     const email = (body.email || '').trim().toLowerCase();
     const password = String(body.password || '').trim();
@@ -511,7 +585,7 @@ export async function clientRegister(req, res) {
     if (!email || !email.includes('@')) {
       return json(res, 400, { error: 'Adresse courriel valide requise.' });
     }
-    if (!password || password.length < 6) {
+    if (!password || password.length < 6 || password === LEGACY_SHARED_PASSWORD) {
       return json(res, 400, { error: 'Le mot de passe doit comporter au moins 6 caractères.' });
     }
     if (!nom) {
@@ -519,45 +593,62 @@ export async function clientRegister(req, res) {
     }
 
     const clients = await loadClients();
-    if (clients.some(c => c.email.toLowerCase() === email)) {
+    const existing = clients.find(c => c.email.toLowerCase() === email);
+    if (existing && existing.passwordHash) {
+      recordLoginFailure(ip);
       return json(res, 409, { error: 'Un compte existe déjà avec cette adresse courriel. Veuillez vous connecter.' });
     }
 
-    const newClient = {
-      id: `CLI-${Date.now().toString(36).toUpperCase()}-${Math.floor(Math.random() * 900 + 100)}`,
-      email,
-      passwordHash: hashPassword(password),
-      nom,
-      prenom,
-      telephone: String(body.telephone || '').trim(),
-      adresse: String(body.adresse || '').trim(),
-      codePostal: String(body.codePostal || '').trim(),
-      ville: String(body.ville || '').trim(),
-      pays: 'France',
-      dateInscription: new Date().toISOString(),
-      notes: 'Inscription directe Espace Client.',
-      role: 'client'
-    };
+    let targetClient = existing;
+    if (targetClient) {
+      // Activation d'une fiche creee automatiquement lors d'une commande sans mot de passe
+      targetClient.passwordHash = hashPassword(password);
+      if (nom) targetClient.nom = nom;
+      if (prenom) targetClient.prenom = prenom;
+      if (body.telephone) targetClient.telephone = String(body.telephone).trim();
+      if (body.adresse) targetClient.adresse = String(body.adresse).trim();
+      if (body.codePostal) targetClient.codePostal = String(body.codePostal).trim();
+      if (body.ville) targetClient.ville = String(body.ville).trim();
+    } else {
+      targetClient = {
+        id: `CLI-${Date.now().toString(36).toUpperCase()}-${Math.floor(Math.random() * 900 + 100)}`,
+        email,
+        passwordHash: hashPassword(password),
+        nom,
+        prenom,
+        telephone: String(body.telephone || '').trim(),
+        adresse: String(body.adresse || '').trim(),
+        codePostal: String(body.codePostal || '').trim(),
+        ville: String(body.ville || '').trim(),
+        pays: 'France',
+        dateInscription: new Date().toISOString(),
+        notes: 'Inscription directe Espace Client.',
+        role: 'client'
+      };
+      clients.push(targetClient);
+    }
 
-    clients.push(newClient);
     await saveClients(clients);
 
+    ensureSessionsLoaded();
     const token = crypto.randomBytes(32).toString('hex');
     clientSessions.set(token, {
-      clientId: newClient.id,
-      email: newClient.email,
+      clientId: targetClient.id,
+      email: targetClient.email,
       expiresAt: Date.now() + 30 * 24 * 3600 * 1000 // 30 jours
     });
+    await saveSessions();
+    setSessionCookie(req, res, token);
 
     const safeProfile = {
-      id: newClient.id,
-      email: newClient.email,
-      nom: newClient.nom,
-      prenom: newClient.prenom,
-      telephone: newClient.telephone,
-      adresse: newClient.adresse,
-      codePostal: newClient.codePostal,
-      ville: newClient.ville
+      id: targetClient.id,
+      email: targetClient.email,
+      nom: targetClient.nom,
+      prenom: targetClient.prenom,
+      telephone: targetClient.telephone,
+      adresse: targetClient.adresse,
+      codePostal: targetClient.codePostal,
+      ville: targetClient.ville
     };
 
     return json(res, 201, { ok: true, token, client: safeProfile, message: 'Compte créé avec succès.' });
@@ -590,12 +681,15 @@ export async function clientLogin(req, res) {
       return json(res, 401, { error: 'Identifiants incorrects. Vérifiez votre courriel et votre mot de passe.' });
     }
 
+    ensureSessionsLoaded();
     const token = crypto.randomBytes(32).toString('hex');
     clientSessions.set(token, {
       clientId: client.id,
       email: client.email,
       expiresAt: Date.now() + 30 * 24 * 3600 * 1000
     });
+    await saveSessions();
+    setSessionCookie(req, res, token);
 
     const safeProfile = {
       id: client.id,
@@ -617,11 +711,9 @@ export async function clientLogin(req, res) {
 
 export async function clientGetProfile(req, res) {
   try {
-    const authHeader = req.headers.authorization || '';
-    const token = authHeader.replace(/^Bearer\s+/i, '').trim();
-    const session = clientSessions.get(token);
+    const session = getClientSession(req);
 
-    if (!session || session.expiresAt < Date.now()) {
+    if (!session) {
       return json(res, 401, { error: 'Session expirée ou invalide. Veuillez vous reconnecter.' });
     }
 
@@ -754,7 +846,7 @@ export async function adminRestoreClients(req, res) {
             const newClient = {
               id: `CLI-${Date.now().toString(36).toUpperCase()}-${Math.floor(Math.random() * 900 + 100)}`,
               email: em,
-              passwordHash: hashPassword('Client123!'),
+              passwordHash: null,
               nom: c.nom || 'Client',
               prenom: c.prenom || '',
               telephone: c.telephone || '',
@@ -915,7 +1007,7 @@ export function generateAiAssistantResponse(questionText, clientName = 'Client')
   } else if (q.includes('retrait') || q.includes('adresse') || q.includes('givry') || q.includes('magasin') || q.includes('atelier') || q.includes('ou')) {
     answer = `Notre atelier de création et sublimation est situé à Givry-en-Argonne (51330, Marne). Le retrait sur place de votre commande est totalement gratuit aux horaires d'ouverture.`;
   } else if (q.includes('prix') || q.includes('tarif') || q.includes('devis') || q.includes('remise') || q.includes('promo') || q.includes('code') || q.includes('cadeau')) {
-    answer = `Nos prix unitaires sont affichés en direct sur chaque support. Pour bénéficier d'une remise, vous pouvez saisir votre code cadeau (ex: CADEAU pour -20%) dans le panier de commande.`;
+    answer = `Nos prix unitaires sont affichés en direct sur chaque support. Si vous disposez d'un code cadeau, vous pouvez le saisir directement dans le panier de commande.`;
   } else {
     answer = `Bonjour ${clientName}. Votre demande a été enregistrée par l'accueil de l'Atelier Graph2Print. Un membre de notre équipe prendra le relais pour vous apporter une réponse personnalisée sous 24h ouvrées.`;
   }

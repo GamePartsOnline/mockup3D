@@ -110,6 +110,7 @@ html[data-theme="dark"] .panel::-webkit-scrollbar-thumb { background: #475569; b
   position: absolute;
   top: 50%;
   left: 50%;
+  width: 40px;
   transform: translate(-50%, -50%);
   pointer-events: none;
   object-fit: contain;
@@ -120,22 +121,24 @@ html[data-theme="dark"] .panel::-webkit-scrollbar-thumb { background: #475569; b
 .shop-card:hover .shop-thumb-3d-img { transform: scale(1.08) translateY(-3px); }
 .shop-card:hover .shop-thumb-logo-overlay { transform: translate(-50%, -50%) scale(1.08) translateY(-3px); }
 
-.shop-thumb-logo-tshirt3D { top: 48%; left: 50%; width: 28%; }
-.shop-thumb-logo-mug11oz { top: 54%; left: 47%; width: 27%; }
-.shop-thumb-logo-mousePad { top: 57%; left: 50%; width: 34%; }
-.shop-thumb-logo-cushion { top: 50%; left: 50%; width: 28%; }
-.shop-thumb-logo-poster { top: 48%; left: 50%; width: 32%; }
-.shop-thumb-logo-photoFrame { top: 48%; left: 50%; width: 28%; }
-.shop-thumb-logo-cap { top: 40%; left: 50%; width: 22%; }
-.shop-thumb-logo-puzzle { top: 50%; left: 50%; width: 30%; }
-.shop-thumb-logo-pencilCase { top: 56%; left: 50%; width: 30%; }
-.shop-thumb-logo-coaster { top: 56%; left: 50%; width: 28%; }
-.shop-thumb-logo-coasterRound { top: 56%; left: 50%; width: 28%; }
-.shop-thumb-logo-keychainRect { top: 62%; left: 50%; width: 20%; }
-.shop-thumb-logo-keychainRound { top: 60%; left: 50%; width: 22%; }
-.shop-thumb-logo-keychainHeart { top: 59%; left: 50%; width: 22%; }
-.shop-thumb-logo-eventWristband { top: 52%; left: 50%; width: 30%; }
-.shop-thumb-logo-arcadeCabinet { top: 24%; left: 50%; width: 17%; }
+.shop-thumb-logo-tshirt3D { top: 52%; left: 50%; width: 30px; }
+.shop-thumb-logo-mug11oz { top: 55%; left: calc(50% - 3px); width: 34px; }
+.shop-thumb-logo-mousePad { top: 55%; left: 50%; width: 60px; }
+.shop-thumb-logo-cushion { top: 50%; left: 50%; width: 44px; }
+.shop-thumb-logo-poster { top: 45%; left: 50%; width: 50px; }
+.shop-thumb-logo-photoFrame { top: 48%; left: 50%; width: 36px; }
+.shop-thumb-logo-cap { top: 44%; left: 50%; width: 36px; }
+.shop-thumb-logo-puzzle { top: 50%; left: 50%; width: 52px; }
+.shop-thumb-logo-pencilCase { top: 55%; left: 50%; width: 54px; }
+.shop-thumb-logo-coaster { top: 55%; left: 50%; width: 44px; }
+.shop-thumb-logo-coasterRound { top: 55%; left: 50%; width: 44px; }
+.shop-thumb-logo-magnetSquare { top: 52%; left: 50%; width: 36px; }
+.shop-thumb-logo-aluPlateA4 { top: 50%; left: 50%; width: 54px; }
+.shop-thumb-logo-keychainRect { top: 60%; left: 50%; width: 30px; }
+.shop-thumb-logo-keychainRound { top: 59%; left: 50%; width: 40px; }
+.shop-thumb-logo-keychainHeart { top: 57%; left: 50%; width: 30px; }
+.shop-thumb-logo-eventWristband { top: 51%; left: calc(50% - 9px); width: 32px; max-height: 15px; }
+.shop-thumb-logo-arcadeCabinet { top: 41%; left: 50%; width: 26px; }
 
 .shop-card-body { flex: 1; margin-top: 8px; }
 .shop-card-title { margin: 0 0 6px 0; font-size: 15px; font-weight: 700; color: #0f172a; }

@@ -9,6 +9,15 @@ import { getClientSession } from './clients-manager.js';
 const root = path.dirname(path.dirname(fileURLToPath(import.meta.url)));
 export const submissionsDir = path.join(root, 'submissions');
 
+function escapeHtml(val) {
+  return String(val ?? '')
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;');
+}
+
 export async function getSubmissions(req, res) {
   if (!authorizeAdmin(req, res)) return;
   try {
@@ -77,6 +86,46 @@ export async function serveSubmissionFile(req, res) {
     fsSync.createReadStream(filePath).pipe(res);
   } catch (error) {
     console.error('Serve file failed:', error);
+    return json(res, 500, { error: 'Erreur lors de la lecture du fichier.' });
+  }
+}
+
+export async function serveClientSubmissionFile(req, res) {
+  const session = getClientSession(req);
+  if (!session) return json(res, 401, { error: 'Connexion client requise.' });
+  try {
+    const url = new URL(req.url, 'http://localhost');
+    const folder = path.basename(url.searchParams.get('folder') || '');
+    const file = path.basename(url.searchParams.get('file') || '');
+    if (!folder || !file) return json(res, 400, { error: 'Paramètres manquants.' });
+
+    const ext = path.extname(file).toLowerCase();
+    const allowedExt = ext === '.png' || ext === '.jpg' || ext === '.jpeg' || ext === '.webp';
+    const allowedPrefix = file.startsWith('mockup-') || file.startsWith('bat_') || file.startsWith('wrap-') || file.startsWith('visuel_') || file.startsWith('visuel-');
+    if (!allowedExt || !allowedPrefix) {
+      return json(res, 403, { error: 'Accès non autorisé à ce fichier.' });
+    }
+
+    const targetDir = path.join(submissionsDir, folder);
+    const metaPath = path.join(targetDir, 'submission.json');
+    if (!fsSync.existsSync(metaPath)) return json(res, 404, { error: 'Dossier introuvable.' });
+    const d = JSON.parse(await fs.readFile(metaPath, 'utf8'));
+    if ((d.client?.email || '').trim().toLowerCase() !== session.email.toLowerCase()) {
+      return json(res, 403, { error: 'Accès refusé à cette commande.' });
+    }
+
+    const filePath = path.join(targetDir, file);
+    if (!fsSync.existsSync(filePath)) return json(res, 404, { error: 'Fichier non trouvé.' });
+    const mime = ext === '.png' ? 'image/png' : ext === '.webp' ? 'image/webp' : 'image/jpeg';
+    const stat = await fs.stat(filePath);
+    res.writeHead(200, {
+      'Content-Type': mime,
+      'Content-Length': stat.size,
+      'Cache-Control': 'private, no-store'
+    });
+    fsSync.createReadStream(filePath).pipe(res);
+  } catch (error) {
+    console.error('Serve client file failed:', error);
     return json(res, 500, { error: 'Erreur lors de la lecture du fichier.' });
   }
 }
@@ -193,15 +242,15 @@ export async function downloadSubmissionZip(req, res) {
 export function generateWorkshopHtml(d, filenames, folder = '') {
   const batFile = filenames.find(f => f.startsWith('mockup-') || f.startsWith('bat_') || f.includes('mockup')) || '';
   const visuelFile = filenames.find(f => f.startsWith('wrap-') || f.startsWith('visuel_') || f.includes('visuel')) || '';
-  const clientName = `${d.client?.nom || ''} ${d.client?.prenom || ''}`.trim() || 'Client';
-  const qty = d.quantity || 1;
-  const unitP = d.unitPrice || '—';
-  const totalP = d.totalPrice || '—';
-  const dateStr = d.date ? new Date(d.date).toLocaleString('fr-FR') : '—';
-  const ref = d.id || d.folder || 'CMD';
+  const clientName = escapeHtml(`${d.client?.nom || ''} ${d.client?.prenom || ''}`.trim() || 'Client');
+  const qty = escapeHtml(d.quantity || 1);
+  const unitP = escapeHtml(d.unitPrice || '-');
+  const totalP = escapeHtml(d.totalPrice || '-');
+  const dateStr = escapeHtml(d.date ? new Date(d.date).toLocaleString('fr-FR') : '-');
+  const ref = escapeHtml(d.id || d.folder || 'CMD');
   const folderName = folder || d.folder || '';
-  const batUrl = folderName && batFile ? `/api/admin/submissions/file?folder=${encodeURIComponent(folderName)}&file=${encodeURIComponent(batFile)}` : (batFile ? `./${batFile}` : '');
-  const visuelUrl = folderName && visuelFile ? `/api/admin/submissions/file?folder=${encodeURIComponent(folderName)}&file=${encodeURIComponent(visuelFile)}` : (visuelFile ? `./${visuelFile}` : '');
+  const batUrl = folderName && batFile ? `/api/admin/submissions/file?folder=${encodeURIComponent(folderName)}&file=${encodeURIComponent(batFile)}` : (batFile ? `./${encodeURIComponent(batFile)}` : '');
+  const visuelUrl = folderName && visuelFile ? `/api/admin/submissions/file?folder=${encodeURIComponent(folderName)}&file=${encodeURIComponent(visuelFile)}` : (visuelFile ? `./${encodeURIComponent(visuelFile)}` : '');
   const hasCart = Array.isArray(d.cart) && d.cart.length > 0;
   const isRejected = d.status === 'non_conforme' || d.status === 'refuse';
 
@@ -218,13 +267,13 @@ export function generateWorkshopHtml(d, filenames, folder = '') {
         </tr>
       </thead>
       <tbody>
-        ${d.cart.map((item, idx) => `
+        ${d.cart.map((item) => `
           <tr style="border-bottom:1px solid #e2e8f0;">
-            <td style="padding:8px 10px; font-weight:700; color:#1e1b4b;">${item.productName || item.productKey || 'Produit'}</td>
-            <td style="padding:8px 10px; color:#475569;">${item.visualName || 'Visuel personnalisé'}</td>
-            <td style="padding:8px 10px; text-align:center; font-weight:800; color:#4f46e5;">${item.quantity || 1}</td>
-            <td style="padding:8px 10px; text-align:right;">${item.unitPrice || '—'}</td>
-            <td style="padding:8px 10px; text-align:right; font-weight:700;">${item.totalItemPrice || '—'}</td>
+            <td style="padding:8px 10px; font-weight:700; color:#1e1b4b;">${escapeHtml(item.productName || item.productKey || 'Produit')}</td>
+            <td style="padding:8px 10px; color:#475569;">${escapeHtml(item.visualName || 'Visuel personnalisé')}</td>
+            <td style="padding:8px 10px; text-align:center; font-weight:800; color:#4f46e5;">${escapeHtml(item.quantity || 1)}</td>
+            <td style="padding:8px 10px; text-align:right;">${escapeHtml(item.unitPrice || '-')}</td>
+            <td style="padding:8px 10px; text-align:right; font-weight:700;">${escapeHtml(item.totalItemPrice || '-')}</td>
           </tr>
         `).join('')}
       </tbody>
@@ -233,14 +282,14 @@ export function generateWorkshopHtml(d, filenames, folder = '') {
 
   const discountHtml = d.discount ? `
     <div style="background:#ecfdf5; border:1px solid #a7f3d0; border-radius:6px; padding:10px 14px; margin-bottom:16px; font-size:13px; color:#065f46;">
-      Remise code cadeau appliquée : <strong>${d.discount.code || 'CODE'}</strong> (${d.discount.label || ''}) : <strong>-${d.discount.amount || 0} €</strong>
+      Remise code cadeau appliquée : <strong>${escapeHtml(d.discount.code || 'CODE')}</strong> (${escapeHtml(d.discount.label || '')}) : <strong>-${escapeHtml(d.discount.amount || 0)} €</strong>
     </div>
   ` : '';
 
   const rejectBannerHtml = isRejected ? `
     <div style="background:#fef2f2; border:2px solid #ef4444; border-radius:8px; padding:12px 16px; margin-bottom:18px; color:#991b1b; font-size:13.5px;">
       <strong>✕ COMMANDE NON CONFORME / REFUSÉE PAR L’ATELIER</strong><br>
-      Motif : ${d.rejectionReason || 'Visuel non conforme aux critères d’impression.'}
+      Motif : ${escapeHtml(d.rejectionReason || 'Visuel non conforme aux critères d’impression.')}
     </div>
   ` : '';
 
@@ -286,7 +335,7 @@ export function generateWorkshopHtml(d, filenames, folder = '') {
     <div class="section-title">Synthèse de la commande</div>
     <div class="product-box">
       <div>
-        <div style="font-size:16px; font-weight:800; color:#1e1b4b;">${d.product || d.productKey || 'Produit personnalisé'}</div>
+        <div style="font-size:16px; font-weight:800; color:#1e1b4b;">${escapeHtml(d.product || d.productKey || 'Produit personnalisé')}</div>
         <div style="font-size:12.5px; color:#475569;">Prix unitaire : <strong>${unitP}</strong></div>
       </div>
       <div style="text-align:right;">
@@ -303,26 +352,26 @@ export function generateWorkshopHtml(d, filenames, folder = '') {
     <div class="grid">
       <div class="item">
         <strong>Client :</strong> ${clientName}<br>
-        <strong>Courriel :</strong> ${d.client?.email || '—'}<br>
-        <strong>Téléphone :</strong> ${d.client?.telephone || '—'}
+        <strong>Courriel :</strong> ${escapeHtml(d.client?.email || '-')}<br>
+        <strong>Téléphone :</strong> ${escapeHtml(d.client?.telephone || '-')}
       </div>
       <div class="item">
         <strong>Adresse de livraison :</strong><br>
-        ${d.client?.adresse || '—'}<br>
-        ${d.client?.codePostal || ''} ${d.client?.ville || ''}
+        ${escapeHtml(d.client?.adresse || '-')}<br>
+        ${escapeHtml(d.client?.codePostal || '')} ${escapeHtml(d.client?.ville || '')}
       </div>
     </div>
 
     ${d.client?.note ? `
     <div class="section-title">Note / Instruction Client</div>
     <div style="padding:10px 14px; background:#fffbeb; border:1px solid #fef3c7; border-radius:6px; font-size:12.5px; color:#92400e;">
-      ${d.client.note}
+      ${escapeHtml(d.client.note)}
     </div>` : ''}
 
     <div class="section-title">Aperçus de Production (BAT & Fichier Source)</div>
     <div class="previews">
-      ${batFile ? `<div class="preview-box"><img src="${batUrl}" onerror="if(this.src!=='./${batFile}')this.src='./${batFile}'" alt="Aperçu BAT 3D"><small>Aperçu BAT 3D Conforme</small></div>` : ''}
-      ${visuelFile ? `<div class="preview-box"><img src="${visuelUrl}" onerror="if(this.src!=='./${visuelFile}')this.src='./${visuelFile}'" alt="Visuel Client"><small>Fichier Graphique Source</small></div>` : ''}
+      ${batFile ? `<div class="preview-box"><img src="${escapeHtml(batUrl)}" alt="Aperçu BAT 3D"><small>Aperçu BAT 3D Conforme</small></div>` : ''}
+      ${visuelFile ? `<div class="preview-box"><img src="${escapeHtml(visuelUrl)}" alt="Visuel Client"><small>Fichier Graphique Source</small></div>` : ''}
     </div>
 
     <div class="checklist">
@@ -428,57 +477,6 @@ export async function exportSubmissionsCsv(req, res) {
     res.end(csvContent);
   } catch (err) {
     return json(res, 500, { error: 'Erreur lors de la génération du CSV.' });
-  }
-}
-
-export async function getClientOrders(req, res) {
-  try {
-    const url = new URL(req.url, 'http://localhost');
-    const email = (url.searchParams.get('email') || '').trim().toLowerCase();
-    const ref = (url.searchParams.get('ref') || '').trim();
-    if (!email && !ref) return json(res, 400, { error: 'Courriel ou référence requise.' });
-
-    const entries = await fs.readdir(submissionsDir, { withFileTypes: true });
-    const orders = [];
-    for (const ent of entries) {
-      if (!ent.isDirectory()) continue;
-      const metaPath = path.join(submissionsDir, ent.name, 'submission.json');
-      try {
-        const raw = await fs.readFile(metaPath, 'utf8');
-        const d = JSON.parse(raw);
-        const matchEmail = email && d.client?.email?.toLowerCase() === email;
-        const matchRef = ref && (d.folder === ref || d.id === ref);
-        if (matchEmail || matchRef) {
-          orders.push({
-            id: d.id || ent.name,
-            folder: ent.name,
-            date: d.date,
-            product: d.product || d.productKey,
-            productKey: d.productKey,
-            quantity: d.quantity || 1,
-            unitPrice: d.unitPrice || '',
-            totalPrice: d.totalPrice || '',
-            status: d.status || 'nouveau',
-            client: {
-              nom: d.client?.nom || '',
-              prenom: d.client?.prenom || '',
-              email: d.client?.email || ''
-            },
-            checks: d.checks || {},
-            messages: Array.isArray(d.messages) ? d.messages : [],
-            files: (d.files || []).map(f => ({
-              name: f.name || f,
-              url: `/api/admin/submissions/file?folder=${encodeURIComponent(ent.name)}&file=${encodeURIComponent(f.name || f)}`
-            }))
-          });
-        }
-      } catch {}
-    }
-    orders.sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime());
-    return json(res, 200, { ok: true, orders });
-  } catch (err) {
-    console.error('getClientOrders error:', err);
-    return json(res, 500, { error: 'Erreur lors du chargement des commandes.' });
   }
 }
 

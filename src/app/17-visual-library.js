@@ -16,10 +16,12 @@ export function register(app) {
         else if (app.product.zones) defSide = app.product.zones.find(z => !used.has(z.id))?.id || app.product.zones[0].id;
         else if (app.product.twoSided) defSide = (used.has('A') && !used.has('B')) ? 'B' : (used.size === 0 ? 'A' : 'both');
         else if (app.currentProductKey === 'tshirt3D') defSide = (used.has('A') && !used.has('B')) ? 'B' : ((used.has('A') && !used.has('heart')) ? 'heart' : 'A');
+        const fullBleed = ['mousePad', 'coaster', 'coasterRound', 'magnetSquare', 'aluPlateA4', 'puzzle', 'poster', 'cushion', 'photoFrame', 'pencilCase'].includes(app.currentProductKey);
         const newItem = {
           id: `${Date.now()}-${Math.random().toString(36).slice(2, 7)}`, name: name || 'Visuel', img,
+          sourceUrl: url && url !== '/logo-graph2print.png' ? url : '',
           scale: opt.scale || 1, scaleX: opt.scale || 1, scaleY: opt.scale || 1, x: opt.x || 0, y: opt.y || 0, rotation: opt.rotation || 0,
-          fitMode: opt.fitMode || (opt.repeatPattern ? 'cover' : 'contain'), repeatPattern: !!opt.repeatPattern, repeatCount: opt.repeatCount || 3, side: opt.side || defSide
+          fitMode: opt.fitMode || (opt.repeatPattern || fullBleed ? 'cover' : 'contain'), repeatPattern: !!opt.repeatPattern, repeatCount: opt.repeatCount || 3, side: opt.side || defSide
         };
         app.imagesList.push(newItem);
         // Détourage automatique désactivé par défaut pour préserver les nuances de gris et dégradés
@@ -47,11 +49,14 @@ export function initialize(app) {
   const emptyTrashBtn = document.querySelector('#emptyTrashBtn'), batchApproveBtn = document.querySelector('#batchApproveBtn'), batchPrivateBtn = document.querySelector('#batchPrivateBtn');
   if (app.clientMode && addBtn) addBtn.style.display = 'none';
 
+  const CATALOG_PAGE_SIZE = 24;
+  let catalogPage = 1;
+
   fsBtn?.addEventListener('click', () => {
     explorer?.classList.toggle('is-fullscreen');
     const isFs = explorer?.classList.contains('is-fullscreen');
     if (fsBtn) {
-      fsBtn.textContent = isFs ? '🗗 Réduire' : '⛶ Plein écran';
+      fsBtn.textContent = isFs ? 'Réduire' : 'Plein écran';
       fsBtn.title = isFs ? 'Réduire la vue latérale' : 'Basculer en plein écran';
     }
   });
@@ -62,15 +67,16 @@ export function initialize(app) {
       explorer.removeAttribute('hidden');
       explorer.classList.add('is-fullscreen');
       if (fsBtn) {
-        fsBtn.textContent = '🗗 Réduire';
+        fsBtn.textContent = 'Réduire';
         fsBtn.title = 'Réduire la vue latérale';
       }
     }
+    catalogPage = 1;
     app.activeCatalogCategory = 'all';
     app.activeSubcategory = 'all'; loadCatalog();
   });
   closeBtn?.addEventListener('click', () => { if (explorer) { explorer.hidden = true; explorer.setAttribute('hidden', ''); } });
-  searchInput?.addEventListener('input', () => renderCatalog());
+  searchInput?.addEventListener('input', () => { catalogPage = 1; renderCatalog(); });
 
   setTimeout(() => {
     if (window.location.hash === '#catalog' || window.location.search.includes('catalog')) {
@@ -171,17 +177,21 @@ export function initialize(app) {
       batchPrivateBtn.onclick = async () => { filtered.forEach(it => { it.status = 'private'; }); await persistCatalog(); app.showToast(`${filtered.length} visuel(s) en privé`); };
     }
 
-    filtered.forEach(item => {
+    const totalPages = Math.max(1, Math.ceil(filtered.length / CATALOG_PAGE_SIZE));
+    if (catalogPage > totalPages) catalogPage = totalPages;
+    if (catalogPage < 1) catalogPage = 1;
+    const startIdx = (catalogPage - 1) * CATALOG_PAGE_SIZE;
+    const pageItems = filtered.slice(startIdx, startIdx + CATALOG_PAGE_SIZE);
+
+    pageItems.forEach(item => {
       const card = document.createElement('div'); card.className = 'catalog-item-card';
-      const thumb = document.createElement('img'); thumb.src = item.url; thumb.alt = item.name; card.appendChild(thumb);
+      const thumb = document.createElement('img'); thumb.src = item.url; thumb.alt = item.name; thumb.loading = 'lazy'; thumb.decoding = 'async'; card.appendChild(thumb);
       const title = document.createElement('span'); title.className = 'catalog-item-name'; title.textContent = item.name;
       if (!app.clientMode) {
         title.style.cursor = 'pointer'; title.title = 'Cliquer pour renommer rapidement';
         title.onclick = async e => {
           e.stopPropagation();
-          const n = app.customPrompt
-            ? await app.customPrompt(`Nouveau nom pour "${item.name}" :`, item.name, { title: 'Renommer le visuel' })
-            : prompt(`Nouveau nom pour "${item.name}" :`, item.name);
+          const n = await app.customPrompt?.(`Nouveau nom pour "${item.name}" :`, item.name, { title: 'Renommer le visuel' });
           if (n && n.trim() && n.trim() !== item.name) { item.name = n.trim(); await persistCatalog(); app.showToast(`Renommé en "${item.name}"`); }
         };
       }
@@ -200,9 +210,7 @@ export function initialize(app) {
           const delBtn = document.createElement('button'); delBtn.className = 'cat-btn-sm cat-btn-danger'; delBtn.textContent = '✕'; delBtn.title = 'Supprimer';
           delBtn.onclick = async e => {
             e.stopPropagation();
-            const ok = app.customConfirm
-              ? await app.customConfirm(`Supprimer définitivement "${item.name}" ?`, { danger: true, confirmText: 'Supprimer' })
-              : confirm(`Supprimer définitivement "${item.name}" ?`);
+            const ok = await app.customConfirm?.(`Supprimer définitivement "${item.name}" ?`, { danger: true, confirmText: 'Supprimer' });
             if (ok) { app.catalogImages = app.catalogImages.filter(x => x.id !== item.id); await persistCatalog(); }
           };
           act.append(resBtn, delBtn); card.appendChild(act);
@@ -213,7 +221,7 @@ export function initialize(app) {
             okBtn.textContent = '✓'; okBtn.title = 'Valider et publier';
             okBtn.onclick = async e => { e.stopPropagation(); item.status = 'approved'; await persistCatalog(); app.showToast(`"${item.name}" validé`); };
             const privBtn = document.createElement('button'); privBtn.type = 'button'; privBtn.className = 'cat-btn-sm'; privBtn.style.cssText = 'background:#fef3c7;color:#92400e;border-color:#fde047;font-weight:700;padding:2px 6px;';
-            privBtn.textContent = '🔒'; privBtn.title = 'Passer en privé';
+            privBtn.textContent = 'Privé'; privBtn.title = 'Passer en privé';
             privBtn.onclick = async e => { e.stopPropagation(); item.status = 'private'; await persistCatalog(); app.showToast(`"${item.name}" en privé`); };
             topActions.append(okBtn, privBtn);
           }
@@ -246,6 +254,43 @@ export function initialize(app) {
       });
       grid.appendChild(card);
     });
+
+    let pager = document.querySelector('#catalogPagination');
+    if (!pager && grid.parentNode) {
+      pager = document.createElement('div');
+      pager.id = 'catalogPagination';
+      pager.style.cssText = 'display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:10px;padding:12px 8px;';
+      grid.parentNode.insertBefore(pager, grid.nextSibling);
+    }
+    if (pager) {
+      pager.innerHTML = '';
+      if (filtered.length > CATALOG_PAGE_SIZE) {
+        pager.style.display = 'flex';
+        const prevBtn = document.createElement('button');
+        prevBtn.type = 'button';
+        prevBtn.className = 'cat-btn-sm cat-btn-light';
+        prevBtn.style.minHeight = '44px';
+        prevBtn.textContent = 'Précédent';
+        prevBtn.disabled = catalogPage <= 1;
+        prevBtn.onclick = () => { catalogPage--; renderCatalog(); grid.scrollTop = 0; };
+
+        const info = document.createElement('span');
+        info.style.cssText = 'font-size:12.5px;font-weight:700;color:#475569;';
+        info.textContent = `Page ${catalogPage} / ${totalPages} (${filtered.length} visuels)`;
+
+        const nextBtn = document.createElement('button');
+        nextBtn.type = 'button';
+        nextBtn.className = 'cat-btn-sm cat-btn-light';
+        nextBtn.style.minHeight = '44px';
+        nextBtn.textContent = 'Suivant';
+        nextBtn.disabled = catalogPage >= totalPages;
+        nextBtn.onclick = () => { catalogPage++; renderCatalog(); grid.scrollTop = 0; };
+
+        pager.append(prevBtn, info, nextBtn);
+      } else {
+        pager.style.display = 'none';
+      }
+    }
   }
   app.renderCatalog = renderCatalog;
 
@@ -254,17 +299,16 @@ export function initialize(app) {
     if (val === 'all' || val === 'current_product' || val === 'pending' || val === 'private' || val === 'trash') { app.activeCatalogCategory = val; app.activeSubcategory = 'all'; }
     else if (val.startsWith('cat:')) { app.activeCatalogCategory = val.slice(4); app.activeSubcategory = 'all'; }
     else if (val.startsWith('sub:')) { const p = val.split(':'); app.activeCatalogCategory = p[1]; app.activeSubcategory = p[2]; }
+    catalogPage = 1;
     renderCatalog();
   });
   emptyTrashBtn?.addEventListener('click', async () => {
     const count = app.catalogImages.filter(x => x.status === 'trash').length;
     if (count === 0) return;
-    const ok = app.customConfirm
-      ? await app.customConfirm(`Supprimer définitivement les ${count} visuel(s) de la corbeille ?`, { danger: true, confirmText: 'Vider la corbeille' })
-      : confirm(`Supprimer définitivement les ${count} visuel(s) de la corbeille ?`);
+    const ok = await app.customConfirm?.(`Supprimer définitivement les ${count} visuel(s) de la corbeille ?`, { danger: true, confirmText: 'Vider la corbeille' });
     if (ok) {
       app.catalogImages = app.catalogImages.filter(x => x.status !== 'trash');
-      app.activeCatalogCategory = 'all'; await persistCatalog(); app.showToast('Corbeille vidée');
+      app.activeCatalogCategory = 'all'; catalogPage = 1; await persistCatalog(); app.showToast('Corbeille vidée');
     }
   });
   addBtn?.addEventListener('click', () => addInput?.click());
@@ -274,8 +318,7 @@ export function initialize(app) {
       const dataUrl = await new Promise(res => { const r = new FileReader(); r.onload = () => res(r.result); r.onerror = () => res(null); r.readAsDataURL(file); });
       if (dataUrl) app.catalogImages.unshift({ id: `visuel-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`, name: formatCleanTitle(file.name), url: dataUrl, category: 'Nouveau', subcategory: '', repeatPattern: false, status: 'pending', compatibleProducts: ['all'] });
     }
-    e.target.value = ''; app.activeCatalogCategory = 'pending'; await persistCatalog();
+    e.target.value = ''; app.activeCatalogCategory = 'pending'; catalogPage = 1; await persistCatalog();
     app.showToast(`${files.length} visuel(s) importé(s)`);
   });
-  loadCatalog();
 }

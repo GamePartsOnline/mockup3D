@@ -73,6 +73,9 @@
       <button type="button" id="simpleUploadTrigger" class="simple-btn-primary-large">
         + Ajouter une photo ou un logo
       </button>
+      <button type="button" id="simpleJoinAssemblyPhoto" class="simple-btn-secondary" title="Joindre votre photo personnelle pour l'assemblage sur gabarit par le studio">
+        Joindre ma photo pour l'assemblage
+      </button>
       <button type="button" id="simpleOpenCatalogBtn" class="simple-btn-secondary">
         Catalogue de visuels
       </button>
@@ -109,7 +112,7 @@
 
   <div class="simple-card" id="simpleArcadeCard" style="display:none;">
     <div class="simple-card-header">
-      <div class="simple-step-num" style="background:#6366f1; color:#fff;">🕹️</div>
+      <div class="simple-step-num" style="background:#6366f1; color:#fff;">A</div>
       <div class="simple-card-title-wrap">
         <h4>Options Borne Arcade</h4>
         <small>Joysticks, boutons et côtés</small>
@@ -226,13 +229,13 @@
               <option value="Inter, sans-serif" selected>Inter</option>
               <option value="Montserrat, sans-serif">Montserrat</option>
               <option value="Roboto, sans-serif">Roboto</option>
-              <option value="Arial, sans-serif">Arial</option>
-              <option value="'Trebuchet MS', sans-serif">Trebuchet</option>
+              <option value="Nunito, sans-serif">Nunito</option>
+              <option value="'Noto Sans', sans-serif">Noto Sans</option>
             </optgroup>
             <optgroup label="Titres & Impact">
               <option value="'Bebas Neue', sans-serif">Bebas Neue</option>
               <option value="Oswald, sans-serif">Oswald</option>
-              <option value="Impact, sans-serif">Impact</option>
+              <option value="'Paytone One', sans-serif">Paytone One</option>
               <option value="Righteous, cursive">Righteous</option>
             </optgroup>
             <optgroup label="Manuscrites & Calligraphie">
@@ -242,14 +245,14 @@
               <option value="Caveat, cursive">Caveat</option>
               <option value="Satisfy, cursive">Satisfy</option>
               <option value="Lobster, cursive">Lobster</option>
-              <option value="'Comic Sans MS', cursive">Comic Sans</option>
+              <option value="Fredoka, sans-serif">Fredoka</option>
             </optgroup>
             <optgroup label="Serif & Élégance">
               <option value="'Playfair Display', serif">Playfair Display</option>
               <option value="Cinzel, serif">Cinzel</option>
-              <option value="Georgia, serif">Georgia</option>
-              <option value="'Times New Roman', serif">Times</option>
-              <option value="'Courier New', monospace">Courier</option>
+              <option value="Lora, serif">Lora</option>
+              <option value="Merriweather, serif">Merriweather</option>
+              <option value="'JetBrains Mono', monospace">JetBrains Mono</option>
             </optgroup>
           </select>
         </div>
@@ -366,7 +369,7 @@
             <div class="layer-header" id="activeImageLabel">Aucune image active</div>
             <div id="imageResolutionBadge" style="margin:6px 0 8px; padding:6px 10px; border-radius:6px; font-size:11px; display:none; align-items:center; justify-content:space-between; gap:6px;"></div>
             <div class="segmented" role="group" aria-label="Mode d’ajustement">
-              <button class="active" data-fit="contain">Image entière</button><button data-fit="cover">Remplir la surface</button><button data-fit="fill">Plein wrap (Étirer)</button>
+              <button class="active" data-fit="contain">Image entière</button><button data-fit="cover">Remplir la surface</button><button data-fit="fill">Remplir et étirer</button>
             </div>
             <div class="studio-tools-box" style="margin: 8px 0 10px; padding: 10px; background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 8px;">
               <div style="font-size: 11px; font-weight: 700; color: #475569; margin-bottom: 6px; text-transform: uppercase; letter-spacing: 0.05em;">Retouche Express du Visuel</div>

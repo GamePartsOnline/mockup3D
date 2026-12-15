@@ -64,13 +64,13 @@
   <div class="topbar-actions">
     <!-- Navigation centrale claire -->
     <div style="display:inline-flex; align-items:center; background:rgba(0,0,0,0.04); border-radius:8px; padding:2px; gap:2px; margin-right:6px;">
+      <a href="https://graph2print.com/" class="topbar-btn outline" style="font-size:12px; padding:5px 10px; border-radius:6px; text-decoration:none; display:inline-flex; align-items:center; min-height:36px;" title="Retourner sur le site Graph2Print">← Graph2Print</a>
       <button type="button" id="btnShowcaseTable" class="topbar-showcase-btn" title="Le Showroom 3D (Tous les objets sur la table)">Showroom 3D</button>
       <button type="button" id="btnShop2D" class="topbar-shop-btn" title="Ouvrir la Boutique 2D">Boutique 2D</button>
     </div>
 
     <!-- Actions principales -->
-    <!-- Mon Espace masque pendant le marche de Noel du 19/12/2026 : retirer hidden et display:none pour le remettre -->
-    <button type="button" id="btnClientAccount" class="topbar-btn outline" hidden title="Consulter mes commandes, mon profil et échanger avec le studio" style="display:none; font-weight:700; font-size:12px; padding:5px 12px; border-radius:7px; cursor:pointer;">Mon Espace</button>
+    <button type="button" id="btnClientAccount" class="topbar-btn outline" title="Consulter mes commandes, mon profil et échanger avec le studio" style="font-weight:700; font-size:12px; padding:5px 12px; border-radius:7px; cursor:pointer;">Mon Espace</button>
     <button id="submitCreation" class="topbar-btn primary client-submit" type="button" hidden style="font-weight:700; background:#7c3aed; color:#ffffff; padding:5px 14px; border-radius:7px;">Envoyer ma création</button>
 
     <!-- Menu déroulant Préférences & Options (Regroupement épuré) -->
@@ -102,7 +102,7 @@
         <button type="button" class="btn-open-mentions client-only-legal" style="width:100%; text-align:left; background:transparent; border:none; color:#475569; font-size:12px; padding:6px 14px; cursor:pointer;">Mentions Légales & RGPD</button>
 
         <span id="exportStatus" class="topbar-status" style="display:none;">Prêt</span>
-        <button type="button" id="btnAdminDashboard" class="topbar-btn primary" style="display:none; width:calc(100% - 20px); margin:6px 10px; font-size:12px; font-weight:700; background:#7c3aed;">Dashboard Studio</button>
+        <button type="button" id="btnAdminDashboard" class="topbar-btn primary" style="display:none; width:calc(100% - 20px); margin:6px 10px; font-size:12px; font-weight:700; background:#7c3aed;">Tableau de bord Studio</button>
         <button type="button" id="btnAdminSubmissions" class="topbar-btn secondary" style="display:none; width:calc(100% - 20px); margin:4px 10px; font-size:12px; font-weight:700;">Créations reçues (<span id="adminSubmissionsBadge">0</span>)</button>
         <a id="clientModeLink" class="client-mode-btn" href="/" style="display:none;">Interface Client</a>
       </div>

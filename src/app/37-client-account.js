@@ -4,6 +4,15 @@
 const CLIENT_STORAGE_TOKEN = 'g2p_client_token';
 const CLIENT_STORAGE_PROFILE = 'g2p_client_profile';
 
+function escapeHtml(val) {
+  return String(val ?? '')
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;');
+}
+
 export function register(app) {
   app.currentClientProfile = null;
   app.activePortalTab = 'orders'; // 'orders' | 'messages' | 'profile'
@@ -163,6 +172,9 @@ export function register(app) {
     if (contentProfile) contentProfile.style.display = tabName === 'profile' ? 'flex' : 'none';
   };
 
+  const PORTAL_ORDERS_PAGE_SIZE = 24;
+  app.portalOrdersPage = 1;
+
   app.renderPortalOrders = function(orders) {
     const container = document.querySelector('#portalOrdersListContainer');
     if (!container) return;
@@ -170,19 +182,38 @@ export function register(app) {
     if (!orders || orders.length === 0) {
       container.innerHTML = `
         <div style="background:#ffffff; border:1px solid #cbd5e1; border-radius:14px; padding:48px 24px; text-align:center; box-shadow:0 4px 14px rgba(0,0,0,0.02);">
-          <div style="width:64px; height:64px; background:#f1f5f9; border-radius:50%; display:flex; align-items:center; justify-content:center; font-size:28px; margin:0 auto 14px auto;">📦</div>
           <h4 style="margin:0 0 8px 0; font-size:17px; color:#0f172a; font-weight:800;">Aucune fabrication en cours</h4>
           <p style="margin:0 auto 20px auto; max-width:480px; font-size:13.5px; color:#64748b; line-height:1.5;">Vous n'avez pas encore validé de commande. Personnalisez votre premier objet sur le Studio 3D et transmettez votre création pour suivre sa fabrication en direct ici !</p>
-          <button type="button" onclick="document.querySelector('#closeClientPortalBtn')?.click()" style="background:#7c3aed; color:#ffffff; border:none; padding:10px 22px; border-radius:8px; font-weight:700; font-size:13.5px; cursor:pointer;">
+          <button type="button" id="btnDiscoverStudio3D" style="background:#7c3aed; color:#ffffff; border:none; padding:10px 22px; border-radius:8px; font-weight:700; font-size:13.5px; cursor:pointer; min-height:44px;">
             Découvrir le Studio 3D
           </button>
         </div>
       `;
+      document.querySelector('#btnDiscoverStudio3D')?.addEventListener('click', () => {
+        app.closeClientAccountModal?.();
+      });
       return;
     }
 
-    container.innerHTML = orders.map((order) => {
-      const dateStr = order.date ? new Date(order.date).toLocaleDateString('fr-FR', { day: 'numeric', month: 'long', year: 'numeric' }) : 'Date récente';
+    const totalPages = Math.max(1, Math.ceil(orders.length / PORTAL_ORDERS_PAGE_SIZE));
+    if (app.portalOrdersPage > totalPages) app.portalOrdersPage = totalPages;
+    if (app.portalOrdersPage < 1) app.portalOrdersPage = 1;
+    const startIdx = (app.portalOrdersPage - 1) * PORTAL_ORDERS_PAGE_SIZE;
+    const pageOrders = orders.slice(startIdx, startIdx + PORTAL_ORDERS_PAGE_SIZE);
+
+    let savedFavs = [];
+    try { savedFavs = JSON.parse(localStorage.getItem('mockup3d_favorite_orders') || '[]'); } catch {}
+
+    container.innerHTML = pageOrders.map((order) => {
+      const dateStr = escapeHtml(order.date ? new Date(order.date).toLocaleDateString('fr-FR', { day: 'numeric', month: 'long', year: 'numeric' }) : 'Date récente');
+      const safeFolder = escapeHtml(order.folder);
+      const safeOrderId = escapeHtml(order.id || order.folder);
+      const safeProduct = escapeHtml(order.product || 'Objet personnalisé');
+      const safeQty = escapeHtml(order.quantity || 1);
+      const safeTotal = escapeHtml(order.totalPrice || '');
+      const batUrl = order.batFile ? `/api/client/submissions/file?folder=${encodeURIComponent(order.folder)}&file=${encodeURIComponent(order.batFile)}` : '';
+      const visualUrl = order.visualFile ? `/api/client/submissions/file?folder=${encodeURIComponent(order.folder)}&file=${encodeURIComponent(order.visualFile)}` : '';
+      const isFav = savedFavs.some(f => f.folder === order.folder);
       const chk = order.checks || {};
       const isBatApproved = !!chk.batConforme;
       const isPrinted = !!chk.imprime;
@@ -191,15 +222,15 @@ export function register(app) {
 
 
       return `
-        <div class="portal-order-card" data-folder="${order.folder}" style="background:#ffffff; border:1px solid #cbd5e1; border-radius:14px; box-shadow:0 4px 16px rgba(0,0,0,0.04); overflow:hidden;">
+        <div class="portal-order-card" data-folder="${safeFolder}" style="background:#ffffff; border:1px solid #cbd5e1; border-radius:14px; box-shadow:0 4px 16px rgba(0,0,0,0.04); overflow:hidden;">
           <!-- En-tête Commande -->
           <div style="background:#f8fafc; border-bottom:1px solid #e2e8f0; padding:14px 20px; display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:12px;">
             <div>
-              <span style="font-size:11px; font-weight:800; text-transform:uppercase; color:#7c3aed; letter-spacing:0.04em;">Dossier : ${order.id || order.folder}</span>
-              <h4 style="margin:2px 0 0 0; font-size:16px; color:#0f172a; font-weight:800;">${order.product || 'Objet personnalisé'} (Qté : ${order.quantity || 1})</h4>
+              <span style="font-size:11px; font-weight:800; text-transform:uppercase; color:#7c3aed; letter-spacing:0.04em;">Dossier : ${safeOrderId}</span>
+              <h4 style="margin:2px 0 0 0; font-size:16px; color:#0f172a; font-weight:800;">${safeProduct} (Qté : ${safeQty})</h4>
             </div>
             <div style="text-align:right;">
-              <strong style="font-size:16px; color:#059669; display:block;">${order.totalPrice || ''}</strong>
+              <strong style="font-size:16px; color:#059669; display:block;">${safeTotal}</strong>
               <small style="font-size:11.5px; color:#64748b;">Enregistrée le ${dateStr}</small>
             </div>
           </div>
@@ -213,10 +244,10 @@ export function register(app) {
                     <strong style="color:#991b1b; font-size:14.5px;">Correction requise par le Studio</strong>
                   </div>
                   <p style="margin:4px 0 0 0; font-size:13px; color:#7f1d1d; line-height:1.4;">
-                    ${order.rejectionReason || 'Votre fichier d’origine ne respecte pas les critères techniques de fabrication. Merci de fournir une nouvelle image en 300 DPI.'}
+                    ${escapeHtml(order.rejectionReason || 'Votre fichier d’origine ne respecte pas les critères techniques de fabrication. Merci de fournir une nouvelle image en 300 DPI.')}
                   </p>
                 </div>
-                <button type="button" class="btn-ask-order-msg" data-folder="${order.folder}" style="background:#dc2626; color:#ffffff; border:none; padding:10px 18px; border-radius:8px; font-size:13px; font-weight:800; cursor:pointer;">
+                <button type="button" class="btn-ask-order-msg" data-folder="${safeFolder}" style="background:#dc2626; color:#ffffff; border:none; padding:10px 18px; border-radius:8px; font-size:13px; font-weight:800; cursor:pointer;">
                   Envoyer un message / nouveau visuel
                 </button>
               </div>
@@ -233,7 +264,7 @@ export function register(app) {
                     Le studio a préparé votre visuel sur mesure. Vérifiez la maquette 3D ci-dessous et validez votre Bon à Tirer (BAT) pour lancer l'impression !
                   </p>
                 </div>
-                <button type="button" class="btn-client-approve-bat" data-folder="${order.folder}" style="background:#059669; color:#ffffff; border:none; padding:10px 20px; border-radius:8px; font-size:13.5px; font-weight:800; cursor:pointer; box-shadow:0 3px 10px rgba(5,150,105,0.35);">
+                <button type="button" class="btn-client-approve-bat" data-folder="${safeFolder}" style="background:#059669; color:#ffffff; border:none; padding:10px 20px; border-radius:8px; font-size:13.5px; font-weight:800; cursor:pointer; box-shadow:0 3px 10px rgba(5,150,105,0.35);">
                   ✓ Valider mon BAT et lancer la fabrication
                 </button>
               </div>
@@ -268,8 +299,8 @@ export function register(app) {
 
             ${order.discount ? `
               <div style="background:#ecfdf5; border:1px solid #a7f3d0; border-radius:8px; padding:8px 12px; font-size:12.5px; color:#065f46; display:flex; justify-content:space-between; align-items:center;">
-                <span>🎁 Remise appliquée : <strong>${order.discount.label || order.discount.code}</strong></span>
-                <strong style="color:#059669; font-size:13.5px;">-${order.discount.amount || ''}</strong>
+                <span>Remise appliquée : <strong>${escapeHtml(order.discount.label || order.discount.code)}</strong></span>
+                <strong style="color:#059669; font-size:13.5px;">-${escapeHtml(order.discount.amount || '')}</strong>
               </div>
             ` : ''}
 
@@ -279,51 +310,99 @@ export function register(app) {
                 ${order.cart.map(c => `
                   <div style="display:flex; justify-content:space-between; align-items:center; font-size:12.5px; padding:5px 0; border-bottom:1px dashed #e2e8f0;">
                     <div>
-                      <strong>${c.productName}</strong> × ${c.quantity}
-                      ${c.visualName ? `<span style="color:#64748b; font-size:11.5px; display:block;">Visuel : ${c.visualName}</span>` : ''}
+                      <strong>${escapeHtml(c.productName)}</strong> × ${escapeHtml(c.quantity)}
+                      ${c.visualName ? `<span style="color:#64748b; font-size:11.5px; display:block;">Visuel : ${escapeHtml(c.visualName)}</span>` : ''}
                     </div>
-                    <span style="font-weight:700; color:#7c3aed;">${c.totalItemPrice || ''}</span>
+                    <span style="font-weight:700; color:#7c3aed;">${escapeHtml(c.totalItemPrice || '')}</span>
                   </div>
                 `).join('')}
               </div>
             ` : ''}
 
 
+            ${(batUrl || visualUrl) ? `
+              <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(180px, 1fr)); gap:12px;">
+                ${batUrl ? `
+                  <div style="border:1px solid #e2e8f0; border-radius:10px; padding:10px; background:#f8fafc; text-align:center;">
+                    <img src="${escapeHtml(batUrl)}" loading="lazy" alt="Aperçu BAT 3D" style="max-width:100%; max-height:150px; object-fit:contain; border-radius:6px; background:#ffffff;" />
+                    <small style="display:block; margin-top:6px; font-size:11px; font-weight:700; color:#475569;">Aperçu maquette 3D (BAT)</small>
+                  </div>
+                ` : ''}
+                ${visualUrl ? `
+                  <div style="border:1px solid #e2e8f0; border-radius:10px; padding:10px; background:#f8fafc; text-align:center;">
+                    <img src="${escapeHtml(visualUrl)}" loading="lazy" alt="Visuel envoyé" style="max-width:100%; max-height:150px; object-fit:contain; border-radius:6px; background:#ffffff;" />
+                    <small style="display:block; margin-top:6px; font-size:11px; font-weight:700; color:#475569;">Visuel envoyé</small>
+                  </div>
+                ` : ''}
+              </div>
+            ` : ''}
+
             <!-- Actions sur cette commande -->
             <div style="display:flex; justify-content:space-between; align-items:center; border-top:1px solid #f1f5f9; padding-top:12px; flex-wrap:wrap; gap:10px;">
-              <span style="font-size:12.5px; color:#64748b;">${order.customText ? `Texte personnalisé : <strong>"${order.customText}"</strong>` : 'Conforme à votre maquette'}</span>
+              <span style="font-size:12.5px; color:#64748b;">${order.customText ? `Texte personnalisé : <strong>"${escapeHtml(order.customText)}"</strong>` : 'Conforme à votre maquette'}</span>
               <div style="display:flex; gap:8px; flex-wrap:wrap;">
-                <button type="button" class="btn-toggle-favorite-order" data-folder="${order.folder}" data-product="${order.product || ''}" data-key="${order.productKey || ''}" style="background:#fffbeb; color:#b45309; border:1px solid #fde68a; border-radius:8px; padding:8px 12px; font-size:12.5px; font-weight:700; cursor:pointer;" title="Conserver cette création en favori">
-                  ⭐ Mettre en favori
+                ${(order.productKey && visualUrl) ? `
+                  <button type="button" class="btn-reload-in-studio" data-key="${escapeHtml(order.productKey)}" data-visual="${escapeHtml(visualUrl)}" data-name="${escapeHtml(order.visualName || order.product || 'Visuel')}" style="background:#eef2ff; color:#4338ca; border:1px solid #c7d2fe; border-radius:8px; padding:8px 12px; font-size:12.5px; font-weight:700; cursor:pointer; min-height:44px;">
+                    Recharger dans le Studio 3D
+                  </button>
+                ` : ''}
+                <button type="button" class="btn-toggle-favorite-order" data-folder="${safeFolder}" data-id="${safeOrderId}" data-product="${escapeHtml(order.product || '')}" data-key="${escapeHtml(order.productKey || '')}" data-visual="${escapeHtml(visualUrl)}" style="background:${isFav ? '#fef3c7' : '#fffbeb'}; color:${isFav ? '#92400e' : '#b45309'}; border:1px solid #fde68a; border-radius:8px; padding:8px 12px; font-size:12.5px; font-weight:700; cursor:pointer; min-height:44px;" title="Conserver cette création en favori">
+                  ${isFav ? 'En favori' : 'Mettre en favori'}
                 </button>
-                <button type="button" class="btn-ask-order-msg" data-folder="${order.folder}" style="background:#f5f3ff; color:#7c3aed; border:1px solid #ddd6fe; border-radius:8px; padding:8px 14px; font-size:12.5px; font-weight:700; cursor:pointer;">
-                  💬 Contacter le studio
+                <button type="button" class="btn-ask-order-msg" data-folder="${safeFolder}" style="background:#f5f3ff; color:#7c3aed; border:1px solid #ddd6fe; border-radius:8px; padding:8px 14px; font-size:12.5px; font-weight:700; cursor:pointer; min-height:44px;">
+                  Contacter le studio
                 </button>
               </div>
             </div>
           </div>
         </div>
       `;
-    }).join('');
+    }).join('') + (totalPages > 1 ? `
+      <div style="display:flex; flex-wrap:wrap; align-items:center; justify-content:center; gap:10px; padding:8px 0;">
+        <button type="button" id="btnPortalOrdersPrev" ${app.portalOrdersPage <= 1 ? 'disabled' : ''} style="min-height:44px; padding:8px 16px; border-radius:8px; border:1px solid #cbd5e1; background:#ffffff; font-weight:700; cursor:pointer;">Précédent</button>
+        <span style="font-size:13px; font-weight:700; color:#475569;">Page ${app.portalOrdersPage} / ${totalPages} (${orders.length} créations)</span>
+        <button type="button" id="btnPortalOrdersNext" ${app.portalOrdersPage >= totalPages ? 'disabled' : ''} style="min-height:44px; padding:8px 16px; border-radius:8px; border:1px solid #cbd5e1; background:#ffffff; font-weight:700; cursor:pointer;">Suivant</button>
+      </div>
+    ` : '');
+
+    document.querySelector('#btnPortalOrdersPrev')?.addEventListener('click', () => {
+      if (app.portalOrdersPage > 1) { app.portalOrdersPage--; app.renderPortalOrders(orders); }
+    });
+    document.querySelector('#btnPortalOrdersNext')?.addEventListener('click', () => {
+      if (app.portalOrdersPage < totalPages) { app.portalOrdersPage++; app.renderPortalOrders(orders); }
+    });
+
+    container.querySelectorAll('.btn-reload-in-studio').forEach(btn => {
+      btn.addEventListener('click', () => {
+        app.closeClientAccountModal?.();
+        app.loadFavoriteCreation?.({
+          productKey: btn.dataset.key,
+          visualUrl: btn.dataset.visual,
+          product: btn.dataset.name
+        });
+      });
+    });
 
     // Raccourci vers les favoris
     container.querySelectorAll('.btn-toggle-favorite-order').forEach(btn => {
       btn.addEventListener('click', () => {
         const folder = btn.dataset.folder;
+        const id = btn.dataset.id;
         const product = btn.dataset.product;
         const key = btn.dataset.key;
+        const visualUrl = btn.dataset.visual;
         let favs = [];
         try { favs = JSON.parse(localStorage.getItem('mockup3d_favorite_orders') || '[]'); } catch {}
         const idx = favs.findIndex(f => f.folder === folder);
         if (idx !== -1) {
           favs.splice(idx, 1);
-          btn.textContent = '⭐ Mettre en favori';
+          btn.textContent = 'Mettre en favori';
           btn.style.background = '#fffbeb';
           btn.style.color = '#b45309';
           app.showToast?.('Création retirée des favoris.');
         } else {
-          favs.push({ folder, product, productKey: key, date: new Date().toISOString() });
-          btn.textContent = '★ En favori';
+          favs.push({ id, folder, product, productKey: key, visualUrl, date: new Date().toISOString() });
+          btn.textContent = 'En favori';
           btn.style.background = '#fef3c7';
           btn.style.color = '#92400e';
           app.showToast?.('Création ajoutée à vos favoris !');
@@ -422,16 +501,16 @@ export function register(app) {
         <div style="background:#f0f9ff; border:1px solid #bae6fd; border-radius:10px; padding:12px 14px; margin-bottom:12px;">
           <div style="display:flex; align-items:center; justify-content:space-between; margin-bottom:8px;">
             <strong style="font-size:12.5px; color:#0369a1; display:flex; align-items:center; gap:6px;">
-              <span>🤖</span> Assistant IA Studio (Réponse Instantanée) :
+              Assistant IA Studio (réponse instantanée) :
             </strong>
             <small style="color:#0284c7; font-size:11px;">Disponible 24h/24</small>
           </div>
           <div style="display:flex; flex-wrap:wrap; gap:6px;">
-            <button type="button" class="btn-quick-ai-faq" data-question="Quels sont vos délais de fabrication au studio ?" style="background:#ffffff; border:1px solid #7dd3fc; color:#0284c7; border-radius:16px; padding:4px 10px; font-size:11.5px; font-weight:600; cursor:pointer;">⏱ Délais de fabrication ?</button>
+            <button type="button" class="btn-quick-ai-faq" data-question="Quels sont vos délais de fabrication au studio ?" style="background:#ffffff; border:1px solid #7dd3fc; color:#0284c7; border-radius:16px; padding:4px 10px; font-size:11.5px; font-weight:600; cursor:pointer;">Délais de fabrication ?</button>
             <button type="button" class="btn-quick-ai-faq" data-question="Comment valider mon Bon à Tirer (BAT) électronique ?" style="background:#ffffff; border:1px solid #7dd3fc; color:#0284c7; border-radius:16px; padding:4px 10px; font-size:11.5px; font-weight:600; cursor:pointer;">✓ Comment valider mon BAT ?</button>
-            <button type="button" class="btn-quick-ai-faq" data-question="Quelle résolution et quel format d'image fournir (300 DPI) ?" style="background:#ffffff; border:1px solid #7dd3fc; color:#0284c7; border-radius:16px; padding:4px 10px; font-size:11.5px; font-weight:600; cursor:pointer;">📐 Résolution & 300 DPI ?</button>
-            <button type="button" class="btn-quick-ai-faq" data-question="Comment retirer ma commande au studio de Givry-en-Argonne ?" style="background:#ffffff; border:1px solid #7dd3fc; color:#0284c7; border-radius:16px; padding:4px 10px; font-size:11.5px; font-weight:600; cursor:pointer;">📍 Retrait à Givry-en-Argonne ?</button>
-            <button type="button" class="btn-quick-ai-faq" data-question="Comment bénéficier d'un code promo ou d'une remise cadeau ?" style="background:#ffffff; border:1px solid #7dd3fc; color:#0284c7; border-radius:16px; padding:4px 10px; font-size:11.5px; font-weight:600; cursor:pointer;">🎁 Codes cadeaux & Remises ?</button>
+            <button type="button" class="btn-quick-ai-faq" data-question="Quelle résolution et quel format d'image fournir (300 DPI) ?" style="background:#ffffff; border:1px solid #7dd3fc; color:#0284c7; border-radius:16px; padding:4px 10px; font-size:11.5px; font-weight:600; cursor:pointer;">Résolution & 300 DPI ?</button>
+            <button type="button" class="btn-quick-ai-faq" data-question="Comment retirer ma commande au studio de Givry-en-Argonne ?" style="background:#ffffff; border:1px solid #7dd3fc; color:#0284c7; border-radius:16px; padding:4px 10px; font-size:11.5px; font-weight:600; cursor:pointer;">Retrait à Givry-en-Argonne ?</button>
+            <button type="button" class="btn-quick-ai-faq" data-question="Comment bénéficier d'un code promo ou d'une remise cadeau ?" style="background:#ffffff; border:1px solid #7dd3fc; color:#0284c7; border-radius:16px; padding:4px 10px; font-size:11.5px; font-weight:600; cursor:pointer;">Codes cadeaux & Remises ?</button>
           </div>
         </div>
       `;
@@ -440,7 +519,6 @@ export function register(app) {
         thread.innerHTML = `
           ${aiFaqQuick}
           <div style="text-align:center; padding:24px 16px; color:#94a3b8;">
-            <div style="font-size:28px; margin-bottom:8px;">💬</div>
             <strong style="color:#475569; font-size:14px; display:block;">Bienvenue sur la messagerie de votre studio</strong>
             <p style="margin:4px 0 0 0; font-size:12.5px;">Cliquez sur une question rapide ci-dessus ou écrivez votre message : notre assistant IA ou notre équipe vous répond immédiatement.</p>
           </div>
@@ -452,17 +530,17 @@ export function register(app) {
       thread.innerHTML = aiFaqQuick + filtered.map(m => {
         const isAtelier = (m.sender === 'atelier' || m.sender === 'admin');
         const isAi = m.isAi || (m.author && m.author.includes('IA'));
-        const timeStr = m.date ? new Date(m.date).toLocaleString('fr-FR', { dateStyle: 'short', timeStyle: 'short' }) : '';
+        const timeStr = escapeHtml(m.date ? new Date(m.date).toLocaleString('fr-FR', { dateStyle: 'short', timeStyle: 'short' }) : '');
         return `
           <div style="background:${isAtelier ? (isAi ? '#f0f9ff' : '#ede9fe') : '#ffffff'}; border:1px solid ${isAtelier ? (isAi ? '#bae6fd' : '#c4b5fd') : '#cbd5e1'}; border-radius:10px; padding:10px 14px; align-self:${isAtelier ? 'flex-start' : 'flex-end'}; max-width:80%; box-sizing:border-box; box-shadow:0 2px 6px rgba(0,0,0,0.03);">
             <div style="display:flex; justify-content:space-between; gap:14px; margin-bottom:4px; align-items:center;">
               <div style="display:flex; align-items:center; gap:6px;">
-                <strong style="font-size:12px; color:${isAtelier ? (isAi ? '#0369a1' : '#5b21b6') : '#1e293b'};">${m.author || (isAtelier ? 'Studio Graph2Print' : 'Vous')}</strong>
+                <strong style="font-size:12px; color:${isAtelier ? (isAi ? '#0369a1' : '#5b21b6') : '#1e293b'};">${escapeHtml(m.author || (isAtelier ? 'Studio Graph2Print' : 'Vous'))}</strong>
                 ${isAi ? '<span style="background:#0284c7; color:#ffffff; font-size:10px; font-weight:800; padding:1px 6px; border-radius:4px;">IA Instantanée</span>' : ''}
               </div>
               <small style="font-size:11px; color:#64748b;">${timeStr}</small>
             </div>
-            <div style="font-size:13.5px; color:#0f172a; line-height:1.45; white-space:pre-wrap;">${m.text}</div>
+            <div style="font-size:13.5px; color:#0f172a; line-height:1.45; white-space:pre-wrap;">${escapeHtml(m.text)}</div>
           </div>
         `;
       }).join('');
@@ -490,8 +568,8 @@ export function register(app) {
 }
 
 export function initialize(app) {
-  // Borne partagée (Mon Espace masqué) : aucune session ni favori d'un client précédent.
-  if (document.querySelector('#btnClientAccount')?.hidden) {
+  // Borne partagée explicite (?kiosk=1) : aucune session ni favori d'un client précédent.
+  if (window.location.search.includes('kiosk=1')) {
     try {
       [CLIENT_STORAGE_TOKEN, CLIENT_STORAGE_PROFILE, 'mockup3d_favorite_orders'].forEach(k => localStorage.removeItem(k));
     } catch {}

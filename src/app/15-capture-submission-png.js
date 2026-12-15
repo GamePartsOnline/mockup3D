@@ -51,6 +51,8 @@ app.executeSubmission = async function executeSubmission(clientData) {
   let ownerExportStarted = false;
   try {
     if (app.currentProductKey === 'showcase') throw new Error('Veuillez d’abord choisir un objet à personnaliser.');
+    const curProdMeta = (app?.productsConfig || []).find(p => p.key === app.currentProductKey || p.id === app.currentProductKey);
+    if (curProdMeta?.comingSoon) throw new Error('Ce produit est bientôt disponible (simulation 3D uniquement).');
     if (!app.texture && (app.imagesList?.length > 0 || app.textParams?.text?.trim())) {
       app.buildTexture?.();
     }
@@ -84,31 +86,80 @@ app.executeSubmission = async function executeSubmission(clientData) {
       }
     }
 
-    // Ajouter les visuels sources bruts choisis ou envoyés pour l'impression directe à l'atelier
+    // Ajouter les visuels sources originaux sans recompression pour l'impression directe à l'atelier
     if (Array.isArray(app.imagesList) && app.imagesList.length > 0) {
-      app.imagesList.forEach((item, idx) => {
+      const mimeToExt = {
+        'image/png': 'png',
+        'image/jpeg': 'jpg',
+        'image/jpg': 'jpg',
+        'image/webp': 'webp',
+        'image/gif': 'gif'
+      };
+      for (let idx = 0; idx < app.imagesList.length; idx++) {
+        const item = app.imagesList[idx];
         try {
-          if (item.img) {
-            const canvas = document.createElement('canvas');
-            canvas.width = item.img.naturalWidth || item.img.width || 800;
-            canvas.height = item.img.naturalHeight || item.img.height || 800;
-            const ctx = canvas.getContext('2d');
-            ctx.drawImage(item.img, 0, 0);
-            // Photo d'origine en JPEG : la garder en JPEG (4 à 5 fois plus légère qu'un PNG), sinon PNG (transparence).
-            const isPhoto = /jpe?g|heic|heif/i.test(item.mime || '') || /\.(jpe?g|heic|heif)$/i.test(item.name || '');
-            const cleanName = (item.name || `visuel-${idx + 1}`).toLowerCase().replace(/[^a-z0-9]+/g, '-').slice(0, 30);
-            if (isPhoto) {
-              files.push({ name: `visuel-source-${idx + 1}-${cleanName}.jpg`, type: 'image/jpeg', data: canvas.toDataURL('image/jpeg', 0.92) });
-            } else {
-              addPng(`visuel-source-${idx + 1}-${cleanName}.png`, canvas.toDataURL('image/png'));
+          const baseClean = (item.name || `visuel-${idx + 1}`)
+            .replace(/\.[^.]+$/, '')
+            .toLowerCase()
+            .replace(/[^a-z0-9]+/g, '-')
+            .replace(/^-+|-+$/g, '')
+            .slice(0, 40) || `visuel-${idx + 1}`;
+          let attached = false;
+
+          const attachBlob = async (blob, fallbackMime) => {
+            const rawMime = (blob.type || fallbackMime || '').split(';')[0].trim().toLowerCase();
+            const ext = mimeToExt[rawMime];
+            if (!ext) return false;
+            const normMime = rawMime === 'image/jpg' ? 'image/jpeg' : rawMime;
+            let dataUrl = await app.blobToDataUrl(blob);
+            if (!dataUrl.startsWith(`data:${normMime};base64,`)) {
+              const comma = dataUrl.indexOf(',');
+              if (comma === -1) return false;
+              dataUrl = `data:${normMime};base64,${dataUrl.slice(comma + 1)}`;
             }
-          } else if (item.url && item.url.startsWith('data:image/')) {
-            addPng(`visuel-source-${idx + 1}.png`, item.url);
+            files.push({
+              name: `visuel-source-${idx + 1}-${baseClean}.${ext}`,
+              type: normMime,
+              data: dataUrl
+            });
+            return true;
+          };
+
+          if (item.originalFile instanceof Blob) {
+            attached = await attachBlob(item.originalFile, item.mime);
+          } else {
+            const srcUrl = item.sourceUrl || item.url || '';
+            if (srcUrl.startsWith('data:image/')) {
+              const mimeMatch = srcUrl.match(/^data:(image\/[a-z0-9.+-]+);base64,/i);
+              const ext = mimeMatch ? mimeToExt[mimeMatch[1].toLowerCase()] : null;
+              if (ext) {
+                const normMime = mimeMatch[1].toLowerCase() === 'image/jpg' ? 'image/jpeg' : mimeMatch[1].toLowerCase();
+                files.push({ name: `visuel-source-${idx + 1}-${baseClean}.${ext}`, type: normMime, data: srcUrl });
+                attached = true;
+              }
+            } else if (srcUrl && srcUrl !== '/logo-graph2print.png') {
+              try {
+                const resp = await fetch(srcUrl);
+                if (resp.ok) {
+                  const blob = await resp.blob();
+                  attached = await attachBlob(blob, item.mime);
+                }
+              } catch {}
+            }
+          }
+
+          if (!attached && item.img) {
+            const origImg = item._originalImg || item.img;
+            const canvas = document.createElement('canvas');
+            canvas.width = origImg.naturalWidth || origImg.width || 800;
+            canvas.height = origImg.naturalHeight || origImg.height || 800;
+            canvas.getContext('2d').drawImage(origImg, 0, 0);
+            addPng(`visuel-source-${idx + 1}-${baseClean}.png`, canvas.toDataURL('image/png'));
           }
         } catch (err) {
           console.warn('Erreur export visuel source:', err);
         }
-      });
+      }
     }
     const savedPosition = app.camera.position.clone();
     const savedTarget = app.controls.target.clone();

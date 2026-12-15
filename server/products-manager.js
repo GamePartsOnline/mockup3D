@@ -7,6 +7,18 @@ const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const productsFile = path.join(root, 'server', 'data', 'products-config.json');
 
 async function readProducts() {
+  const adminUrl = (process.env.G2P_ADMIN_URL || '').trim().replace(/\/$/, '');
+  if (adminUrl) {
+    try {
+      const res = await fetch(`${adminUrl}/api/public/mockup-products`, { signal: AbortSignal.timeout(2000) });
+      if (res.ok) {
+        const data = await res.json();
+        if (Array.isArray(data?.products) && data.products.length > 0) {
+          return data.products;
+        }
+      }
+    } catch {}
+  }
   try {
     const raw = await fs.readFile(productsFile, 'utf8');
     const parsed = JSON.parse(raw);

@@ -104,8 +104,6 @@ const ICONS_SVG = {
     <ellipse cx="100" cy="170" rx="58" ry="8" fill="url(#shadowGrad)"/>
     <rect x="40" y="58" width="120" height="85" rx="5" fill="#cbd2da" stroke="#94a3b8" stroke-width="2"/>
     <rect x="44" y="62" width="112" height="77" rx="3" fill="url(#whiteMat)"/>
-    <polygon points="44,139 80,98 104,120 124,102 156,139" fill="#e2e8f0"/>
-    <circle cx="70" cy="82" r="8" fill="#cbd5e1"/>
   `),
   magnetSquare: svgWrap(`
     <ellipse cx="100" cy="160" rx="42" ry="9" fill="url(#shadowGrad)"/>
@@ -140,9 +138,10 @@ const ICONS_SVG = {
     <circle cx="100" cy="84" r="4" fill="#f8fafc" stroke="#94a3b8" stroke-width="1.5"/>
   `),
   eventWristband: svgWrap(`
-    <ellipse cx="100" cy="168" rx="60" ry="10" fill="url(#shadowGrad)"/>
-    <path d="M42 120 C42 70 158 70 158 120 L158 136 C158 86 42 86 42 136 Z" fill="url(#whiteMat)" stroke="#cbd5e1" stroke-width="1.5"/>
-    <rect x="92" y="96" width="16" height="24" rx="4" fill="#0f172a"/>
+    <ellipse cx="100" cy="156" rx="64" ry="10" fill="url(#shadowGrad)"/>
+    <path d="M40 100 C40 68 152 68 152 100" fill="none" stroke="#e2e8f0" stroke-width="16" stroke-linecap="round"/>
+    <rect x="28" y="88" width="134" height="28" rx="6" fill="url(#whiteMat)" stroke="#cbd5e1" stroke-width="1.5"/>
+    <rect x="144" y="84" width="18" height="36" rx="4" fill="#0f172a" stroke="#334155" stroke-width="1.5"/>
   `),
   arcadeCabinet: svgWrap(`
     <ellipse cx="100" cy="184" rx="46" ry="9" fill="url(#shadowGrad)"/>

@@ -40,20 +40,21 @@ async function saveDiscounts(data) {
   }
 }
 
+function isExpired(expiresAt) {
+  if (!expiresAt) return false;
+  const end = new Date(`${String(expiresAt).trim()}T23:59:59`);
+  return !Number.isNaN(end.getTime()) && end.getTime() < Date.now();
+}
+
 // GET /api/discounts (public)
 export async function getDiscounts(req, res) {
   const data = await loadDiscounts();
-  // Pour la sécurité, ne renvoyer publiquement que la remise globale et la possibilité de vérifier un code
+  const gd = data.globalDiscount || { enabled: false, percent: 0 };
+  const activeGd = gd.enabled && !isExpired(gd.expiresAt) ? gd : { ...gd, enabled: false };
+  // Pour la sécurité, ne renvoyer publiquement que la remise globale sans exposer les codes promo actifs
   return json(res, 200, {
     ok: true,
-    globalDiscount: data.globalDiscount || { enabled: false, percent: 0 },
-    // On ne renvoie que les codes actifs pour l'autocomplétion ou l'affichage public si souhaité
-    availableCoupons: (data.coupons || []).filter(c => c.active).map(c => ({
-      code: c.code,
-      type: c.type,
-      value: c.value,
-      label: c.label
-    }))
+    globalDiscount: activeGd
   });
 }
 
@@ -74,7 +75,8 @@ export async function adminUpdateGlobalDiscount(req, res) {
     data.globalDiscount = {
       enabled: !!body.enabled,
       percent: Math.max(0, Math.min(100, parseFloat(body.percent || 0))),
-      label: String(body.label || 'Remise exceptionnelle').trim()
+      label: String(body.label || 'Remise exceptionnelle').trim(),
+      expiresAt: String(body.expiresAt || '').trim()
     };
 
     await saveDiscounts(data);
@@ -101,6 +103,8 @@ export async function adminSaveCoupon(req, res) {
       type: body.type === 'fixed' ? 'fixed' : 'percent',
       value: Math.max(0, parseFloat(body.value || 0)),
       label: String(body.label || `Remise code ${code}`).trim(),
+      targetProduct: String(body.targetProduct || '').trim(),
+      expiresAt: String(body.expiresAt || '').trim(),
       active: body.active !== undefined ? !!body.active : true
     };
 
@@ -154,8 +158,8 @@ export async function applyDiscountCheck(req, res) {
     let appliedLabel = '';
     let couponDetails = null;
 
-    // 1. Remise globale si active
-    if (data.globalDiscount && data.globalDiscount.enabled && data.globalDiscount.percent > 0) {
+    // 1. Remise globale si active et non expirée
+    if (data.globalDiscount && data.globalDiscount.enabled && !isExpired(data.globalDiscount.expiresAt) && data.globalDiscount.percent > 0) {
       const globAmount = (subtotal * data.globalDiscount.percent) / 100;
       discountAmount += globAmount;
       appliedLabel = `${data.globalDiscount.label} (-${data.globalDiscount.percent}%)`;
@@ -164,14 +168,27 @@ export async function applyDiscountCheck(req, res) {
     // 2. Code cadeau si fourni
     if (code) {
       const found = (data.coupons || []).find(c => c.code.toUpperCase() === code && c.active);
-      if (!found) {
-        return json(res, 400, { error: `Le code cadeau "${code}" est invalide ou expiré.` });
+      if (!found || isExpired(found.expiresAt)) {
+        return json(res, 400, { error: found ? `Le code cadeau "${code}" a expiré.` : `Le code cadeau "${code}" est invalide ou expiré.` });
+      }
+      let eligibleSubtotal = subtotal;
+      if (found.targetProduct) {
+        if (Array.isArray(body.items) && body.items.length > 0) {
+          eligibleSubtotal = body.items
+            .filter(it => it && it.productKey === found.targetProduct)
+            .reduce((sum, it) => sum + Math.max(0, parseFloat(it.subtotal || 0)), 0);
+          if (eligibleSubtotal <= 0) {
+            return json(res, 400, { error: `Le code "${code}" s'applique uniquement à un produit spécifique absent de votre panier.` });
+          }
+        } else if (Array.isArray(body.productKeys) && !body.productKeys.includes(found.targetProduct)) {
+          return json(res, 400, { error: `Le code "${code}" ne s'applique pas aux articles sélectionnés.` });
+        }
       }
       let cAmount = 0;
       if (found.type === 'percent') {
-        cAmount = (subtotal * found.value) / 100;
+        cAmount = (eligibleSubtotal * found.value) / 100;
       } else {
-        cAmount = found.value;
+        cAmount = Math.min(eligibleSubtotal, found.value);
       }
       discountAmount = Math.min(subtotal, discountAmount + cAmount);
       appliedLabel = appliedLabel ? `${appliedLabel} + ${found.label}` : found.label;

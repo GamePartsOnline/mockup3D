@@ -17,6 +17,17 @@
     "subs": []
   },
   {
+    "name": "Fêtes et cadeaux",
+    "subs": [
+      "Dédicaces et médailles",
+      "Mamans",
+      "Naissance et annonces",
+      "Noël : avec un prénom",
+      "Noël : dédicaces",
+      "Noël : humour et famille"
+    ]
+  },
+  {
     "name": "Fleurs",
     "subs": []
   },
@@ -49,8 +60,32 @@
     "subs": []
   },
   {
+    "name": "Perso et humour",
+    "subs": [
+      "Argonne et nos départements",
+      "Humour et citations",
+      "Prénoms : les styles",
+      "Signes astrologiques"
+    ]
+  },
+  {
     "name": "Smileys",
     "subs": []
+  },
+  {
+    "name": "Tapis de souris",
+    "subs": [
+      "Aide-mémoire",
+      "Callisto Arts",
+      "Callisto Arts : demoscene",
+      "Humour de bureau",
+      "Humour de Noël",
+      "Illustrations",
+      "Noël : pulls, tartans et motifs",
+      "Noël illustré",
+      "Photos et chefs-d’œuvre",
+      "Prénoms et petites phrases"
+    ]
   },
   {
     "name": "Textures",

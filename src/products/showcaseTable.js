@@ -20,28 +20,28 @@ import { photoFrameProduct } from './photoFrame.js';
 import { createTshirtStand, createStudioRoom } from './showcaseRoom.js';
 
 export const SHOWCASE_LAYOUT = [
-  // Accroché au mur décalé vers la droite et surélevé : Poster 80×60 cm sans cadre
-  { key: 'poster', def: posterProduct, label: 'Poster 80 × 60 cm (Sans cadre)', price: '25,00 €', pos: [1.25, 0.95, -1.10], scale: 0.92, rot: [0, 0, 0], wallMounted: true },
-  // Accrochée au mur entre la borne d'arcade et le poster, même hauteur de centre que le poster : Plaque alu A4
-  { key: 'aluPlateA4', def: aluPlateA4Product, label: 'Plaque aluminium A4 (297×210×1 mm)', price: '20,00 €', pos: [-0.68, 0.95, -1.10], scale: 0.92, rot: [0, 0, 0], wallMounted: true },
-  // Rangée arrière (décalée à droite sur la table) : T-shirt, Coussin, Poster A4, Casquette, Mug
-  { key: 'tshirt3D', def: tshirt3DProduct, label: 'T-shirt 3D (A4 210×297 mm)', price: '20,00 €', pos: [-0.63, 0.517, -0.45], scale: 2.35, rot: [0, 0.12, 0], withStand: true },
-  { key: 'cushion', def: cushionProduct, label: 'Housse de coussin (400×400×150 mm)', price: '17,00 €', pos: [0.80, 0.111, -0.45], scale: 0.50, rot: [0, -0.04, 0] },
-  { key: 'photoFrame', def: photoFrameProduct, label: 'Poster A4 (Sans cadre)', price: '12,00 €', pos: [1.57, 0.001, -0.44], scale: 0.56, rot: [0, -0.18, 0] },
-  { key: 'cap', def: capProduct, label: 'Casquette 3D (Front 120×65 mm)', price: '15,00 €', pos: [2.08, 0.024, -0.45], scale: 0.30, rot: [0, -0.22, 0] },
-  { key: 'mug11oz', def: mug11ozProduct, label: 'Mug blanc 11 oz (Ø 82×95 mm)', price: '13,00 €', pos: [2.72, 0.001, -0.42], scale: 0.165, rot: [0, 2.70, 0] },
-  // Rangée centrale : Puzzle, Tapis de souris, Trousse, Sous-verres
-  { key: 'puzzle', def: puzzleProduct, label: 'Puzzle 120 pièces (280×195×2 mm)', price: '15,00 €', pos: [-0.63, 0.005, 0.32], scale: 0.25, rot: [0, 0.02, 0] },
-  { key: 'mousePad', def: mousePadProduct, label: 'Tapis de souris (240×200×3 mm)', price: '10,00 €', pos: [0.27, 0.022, 0.32], scale: 0.2463, rot: [0, -0.02, 0] },
-  { key: 'pencilCase', def: pencilCaseProduct, label: 'Trousse (210×130×10 mm)', price: '11,00 €', pos: [1.10, 0.013, 0.32], scale: 0.25, rot: [0, -0.03, 0] },
-  { key: 'coaster', def: coasterProduct, label: 'Sous-verre carré (90×90×3 mm)', price: '8,00 €', pos: [1.80, 0.013, 0.25], scale: 0.2473, rot: [0, 0.05, 0] },
-  { key: 'coasterRound', def: coasterRoundProduct, label: 'Sous-verre rond (90×90×3 mm)', price: '8,00 €', pos: [2.20, 0.008, 0.32], scale: 0.225, rot: [0, 0, 0] },
-  { key: 'magnetSquare', def: magnetSquareProduct, label: 'Aimant carré 5 × 5 cm (50×50×2 mm)', price: '6,00 €', pos: [2.55, 0.003, 0.30], scale: 0.2473, rot: [0, -0.06, 0] },
+  // Accroché au mur au centre : Poster 80×60 cm sans cadre
+  { key: 'poster', def: posterProduct, label: 'Poster 80 × 60 cm (Sans cadre)', price: '25,00 €', pos: [1.00, 0.95, -1.10], scale: 0.92, rot: [0, 0, 0], wallMounted: true },
+  // Accrochée au mur à droite du poster (dégagée du T-shirt) : Plaque alu A4
+  { key: 'aluPlateA4', def: aluPlateA4Product, label: 'Plaque aluminium A4 (297×210×1 mm)', price: '20,00 €', pos: [2.25, 0.95, -1.10], scale: 0.92, rot: [0, 0, 0], wallMounted: true },
+  // Rangée arrière : T-shirt, Coussin, Poster A4, (Casquette), Mug
+  { key: 'tshirt3D', def: tshirt3DProduct, label: 'T-shirt 3D (A4 210×297 mm)', price: '20,00 €', pos: [-0.68, 0.517, -0.45], scale: 2.35, rot: [0, 0.12, 0], withStand: true },
+  { key: 'cushion', def: cushionProduct, label: 'Housse de coussin (400×400×150 mm)', price: '17,00 €', pos: [0.60, 0.111, -0.45], scale: 0.50, rot: [0, -0.04, 0] },
+  { key: 'photoFrame', def: photoFrameProduct, label: 'Poster A4 (Sans cadre)', price: '12,00 €', pos: [1.55, 0.001, -0.44], scale: 0.56, rot: [0, -0.18, 0] },
+  { key: 'cap', def: capProduct, label: 'Casquette 3D (Front 120×65 mm)', price: '15,00 €', pos: [2.05, 0.024, -0.45], scale: 0.30, rot: [0, -0.22, 0] },
+  { key: 'mug11oz', def: mug11ozProduct, label: 'Mug blanc 11 oz (Ø 82×95 mm)', price: '13,00 €', pos: [2.45, 0.001, -0.42], scale: 0.165, rot: [0, 2.70, 0] },
+  // Rangée centrale : (Puzzle), Tapis de souris, Trousse, Sous-verres, Aimant carré
+  { key: 'puzzle', def: puzzleProduct, label: 'Puzzle 120 pièces (280×195×2 mm)', price: '15,00 €', pos: [-1.15, 0.005, 0.28], scale: 0.25, rot: [0, 0.02, 0] },
+  { key: 'mousePad', def: mousePadProduct, label: 'Tapis de souris (240×200×3 mm)', price: '10,00 €', pos: [-0.45, 0.022, 0.28], scale: 0.2463, rot: [0, -0.02, 0] },
+  { key: 'pencilCase', def: pencilCaseProduct, label: 'Trousse (210×130×10 mm)', price: '11,00 €', pos: [0.45, 0.013, 0.28], scale: 0.25, rot: [0, -0.03, 0] },
+  { key: 'coaster', def: coasterProduct, label: 'Sous-verre carré (90×90×3 mm)', price: '8,00 €', pos: [1.20, 0.013, 0.26], scale: 0.2473, rot: [0, 0.05, 0] },
+  { key: 'coasterRound', def: coasterRoundProduct, label: 'Sous-verre rond (90×90×3 mm)', price: '8,00 €', pos: [1.75, 0.008, 0.28], scale: 0.225, rot: [0, 0, 0] },
+  { key: 'magnetSquare', def: magnetSquareProduct, label: 'Aimant carré 5 × 5 cm (50×50×2 mm)', price: '6,00 €', pos: [2.25, 0.003, 0.28], scale: 0.2473, rot: [0, -0.06, 0] },
   // Rangée avant : Porte-clés Unisub et Bracelet événementiel
-  { key: 'keychainRect', def: keychainRectProduct, label: 'Porte-clés rectangle (40.6×57.15×1.14 mm)', price: '6,00 €', pos: [-0.40, 0.002, 0.82], scale: 0.2479, rot: [-Math.PI / 2, 0, 0.05] },
-  { key: 'keychainRound', def: keychainRoundProduct, label: 'Porte-clés rond (63.5×63.5×2.29 mm)', price: '6,00 €', pos: [-0.07, 0.004, 0.82], scale: 0.2484, rot: [-Math.PI / 2, 0, 0] },
-  { key: 'keychainHeart', def: keychainHeartProduct, label: 'Porte-clés Cœur (57.2×63.5×2.29 mm)', price: '6,00 €', pos: [0.27, 0.003, 0.82], scale: 0.1424, rot: [-Math.PI / 2, 0, -0.05] },
-  { key: 'eventWristband', def: eventWristbandProduct, label: 'Bracelet tissu (250×20×1 mm)', price: '6,50 €', pos: [1.60, 0.003, 0.78], scale: 0.25, rot: [0, 0.03, 0] },
+  { key: 'keychainRect', def: keychainRectProduct, label: 'Porte-clés rectangle (40.6×57.15×1.14 mm)', price: '6,00 €', pos: [-0.30, 0.002, 0.80], scale: 0.2479, rot: [-Math.PI / 2, 0, 0.05] },
+  { key: 'keychainRound', def: keychainRoundProduct, label: 'Porte-clés rond (63.5×63.5×2.29 mm)', price: '6,00 €', pos: [0.15, 0.004, 0.80], scale: 0.2484, rot: [-Math.PI / 2, 0, 0] },
+  { key: 'keychainHeart', def: keychainHeartProduct, label: 'Porte-clés Cœur (57.2×63.5×2.29 mm)', price: '6,00 €', pos: [0.60, 0.003, 0.80], scale: 0.1424, rot: [-Math.PI / 2, 0, -0.05] },
+  { key: 'eventWristband', def: eventWristbandProduct, label: 'Bracelet tissu (250×20×1 mm)', price: '6,50 €', pos: [1.35, 0.003, 0.78], scale: 0.25, rot: [0, 0.03, 0] },
   // Posée au sol à gauche : Borne d'Arcade avec dos noir collé contre le mur arrière
   { key: 'arcadeCabinet', def: arcadeCabinetProduct, label: "Borne d'Arcade (Décoration spécifique)", price: '2290,00 €', pos: [-2.55, 0.790, -0.60], scale: 1.85, rot: [0, 0, 0], floorY: -0.835 }
 ];

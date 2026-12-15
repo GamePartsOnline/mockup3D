@@ -120,38 +120,6 @@ export async function getCatalog(req, res) {
   try { return json(res, 200, await syncCatalogWithDisk()); } catch { return json(res, 200, []); }
 }
 
-export async function proposeCatalogItem(req, res) {
-  const limit = 25 * 1024 * 1024; let size = 0; const chunks = [];
-  try {
-    for await (const chunk of req) {
-      size += chunk.length;
-      if (size > limit) return json(res, 413, { error: 'Image trop volumineuse.' });
-      chunks.push(chunk);
-    }
-    const body = JSON.parse(Buffer.concat(chunks).toString('utf8'));
-    const dataUrl = String(body?.url || '');
-    const commaIdx = dataUrl.indexOf(',');
-    if (!dataUrl.startsWith('data:image/') || commaIdx === -1) return json(res, 400, { error: 'Image invalide.' });
-
-    const list = await syncCatalogWithDisk();
-    const clean = String(body.name || 'Visuel client').replace(/\.[^/.]+$/, '');
-    const fileName = sanitizeFileName(clean, extFromDataUrl(dataUrl, body.name));
-    const buf = Buffer.from(dataUrl.slice(commaIdx + 1), 'base64');
-    await fs.writeFile(path.join(visuelsDir, fileName), buf);
-    try { await fs.writeFile(path.join(distVisuelsDir, fileName), buf); } catch {}
-
-    list.unshift({
-      id: `pending-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
-      name: clean, url: `/visuels/${fileName}`,
-      category: 'Nouveau', subcategory: '',
-      repeatPattern: false, status: 'pending'
-    });
-    await fs.writeFile(catalogPath, JSON.stringify(list, null, 2), 'utf8');
-    try { await fs.writeFile(distCatalogPath, JSON.stringify(list, null, 2), 'utf8'); } catch {}
-    return json(res, 200, { success: true });
-  } catch { return json(res, 400, { error: 'Impossible de soumettre le visuel.' }); }
-}
-
 export async function saveCatalog(req, res) {
   if (!authorizeAdmin(req, res)) return;
   let size = 0; const limit = 60 * 1024 * 1024, chunks = [];

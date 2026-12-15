@@ -20,7 +20,7 @@ const TRANSLATIONS = {
     'btn.ready': 'Prêt',
     'btn.validateCreation': 'Valider ma création',
     'btn.clientInterface': 'Interface Client',
-    'btn.adminDashboard': 'Dashboard Studio',
+    'btn.adminDashboard': 'Tableau de bord Studio',
 
     // Fiche Produit & Panneau latéral
     'product.selected': 'Produit sélectionné',
@@ -272,7 +272,7 @@ export function register(app) {
     if (btnShop) btnShop.textContent = isEn ? '2D Shop' : 'Boutique 2D';
 
     const btnDashboard = document.querySelector('#btnAdminDashboard');
-    if (btnDashboard) btnDashboard.textContent = isEn ? 'Studio Dashboard' : 'Dashboard Studio';
+    if (btnDashboard) btnDashboard.textContent = isEn ? 'Studio Dashboard' : 'Tableau de bord Studio';
 
     const btnFace = document.querySelector('#viewAngleFront');
     if (btnFace) btnFace.textContent = isEn ? 'Front' : 'Face';

@@ -20,7 +20,7 @@ export const arcadeCabinetProduct = {
     const topMaterial = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.6, metalness: 0.1 });
     const screenMaterial = new THREE.MeshStandardMaterial({ color: 0x050505, roughness: 0.2, metalness: 0.8 });
     const textureLoader = new THREE.TextureLoader();
-    textureLoader.load('/ryu-vs-ryu.avif', (texture) => {
+    textureLoader.load('/visuels/Re_soul_tion-1920x1080-mvrtc8sj.jpg', (texture) => {
         texture.colorSpace = THREE.SRGBColorSpace;
         screenMaterial.map = texture;
         screenMaterial.color.set(0xffffff); // On remet la couleur blanche pour que la texture s'affiche bien

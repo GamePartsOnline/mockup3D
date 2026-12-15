@@ -6,7 +6,7 @@ import { json, secureHeaders } from './server/security.js';
 import { mailConfigured, submit } from './server/submissions.js';
 import { getCatalog, saveCatalog, emptyCatalogTrash } from './server/catalog.js';
 import { getCategories, saveCategories } from './server/categories.js';
-import { getSubmissions, serveSubmissionFile, updateSubmissionStatus, updateSubmissionChecks, deleteSubmission, downloadSubmissionZip, exportSubmissionsCsv, addSubmissionMessage, adminCreateProposition, clientApproveBat, rejectSubmission, updateSubmissionDetails } from './server/admin-submissions.js';
+import { getSubmissions, serveSubmissionFile, serveClientSubmissionFile, updateSubmissionStatus, updateSubmissionChecks, deleteSubmission, downloadSubmissionZip, exportSubmissionsCsv, addSubmissionMessage, adminCreateProposition, clientApproveBat, rejectSubmission, updateSubmissionDetails } from './server/admin-submissions.js';
 import { getProducts, updateProducts, toggleProductStatus, adminGetProducts } from './server/products-manager.js';
 import { getConsignment, saveConsignment } from './server/consignment-manager.js';
 import { adminGetClients, adminDeleteClient, adminPurgeTestClients, adminSaveClient, adminRestoreClients, adminGetClientsTrash, adminRestoreLastClient, adminRestoreSpecificClient, clientRegister, clientLogin, clientGetProfile, clientUpdateProfile, clientSendMessage, initClientsData } from './server/clients-manager.js';
@@ -141,6 +141,24 @@ const server = http.createServer(async (req, res) => {
     }
     if (route === '/api/client/bat/approve' && req.method === 'POST') {
       return await clientApproveBat(req, res);
+    }
+    if (route === '/api/client/submissions/file' && req.method === 'GET') {
+      return await serveClientSubmissionFile(req, res);
+    }
+    if (route === '/api/import-g2p-image' && req.method === 'GET') {
+      const u = new URL(req.url, 'http://localhost').searchParams.get('url') || '';
+      const allowed = u.startsWith('https://graph2print.com/images/') || u.startsWith('http://127.0.0.1:4321/images/');
+      if (!allowed) return json(res, 403, { error: 'Source non autorisée.' });
+      try {
+        const upstream = await fetch(u, { signal: AbortSignal.timeout(5000) });
+        const ct = upstream.headers.get('content-type') || '';
+        if (!upstream.ok || !ct.startsWith('image/')) return json(res, 404, { error: 'Image introuvable.' });
+        const buf = Buffer.from(await upstream.arrayBuffer());
+        res.writeHead(200, { 'Content-Type': ct, 'Content-Length': buf.length, 'Cache-Control': 'public, max-age=3600' });
+        return res.end(buf);
+      } catch {
+        return json(res, 502, { error: 'Impossible de charger l’image.' });
+      }
     }
     if (route === '/api/admin/submissions/proposition' && req.method === 'POST') {
       return await adminCreateProposition(req, res);

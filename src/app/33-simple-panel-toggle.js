@@ -95,6 +95,15 @@ export function initialize(app) {
     }
     document.querySelector('#imageInput')?.click();
   });
+  document.querySelector('#simpleJoinAssemblyPhoto')?.addEventListener('click', () => {
+    if (app.currentProductKey === 'showcase') {
+      app.showToast('Cliquez d’abord sur un objet à personnaliser');
+      app.openShop2D?.();
+      return;
+    }
+    app.showToast?.('Choisissez votre photo : elle sera ajoutée à l’aperçu et transmise au studio pour l’assemblage.');
+    document.querySelector('#imageInput')?.click();
+  });
   document.querySelector('#simpleOpenCatalogBtn')?.addEventListener('click', () => {
     document.querySelector('#openCatalogBtn')?.click();
   });

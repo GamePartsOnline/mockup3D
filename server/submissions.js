@@ -18,10 +18,12 @@ function validateAttachments(files) {
   for (const file of files) {
     const isPng = file?.type === 'image/png';
     const isJpeg = file?.type === 'image/jpeg' || file?.type === 'image/jpg';
+    const isWebp = file?.type === 'image/webp';
+    const isGif = file?.type === 'image/gif';
     const isMp4 = file?.type === 'video/mp4';
-    const extension = isPng ? 'png' : isJpeg ? 'jpg' : isMp4 ? 'mp4' : null;
-    if (!extension || typeof file.name !== 'string' || file.name.length > 120 ||
-        !/^[a-zA-Z0-9._-]+$/.test(file.name) || !file.name.endsWith('.' + extension)) {
+    const allowedExts = isPng ? ['png'] : isJpeg ? ['jpg', 'jpeg'] : isWebp ? ['webp'] : isGif ? ['gif'] : isMp4 ? ['mp4'] : null;
+    if (!allowedExts || typeof file.name !== 'string' || file.name.length > 120 ||
+        !/^[a-zA-Z0-9._-]+$/.test(file.name) || !allowedExts.some(ext => file.name.endsWith('.' + ext))) {
       throw new Error('Format de fichier invalide.');
     }
     const prefix = 'data:' + file.type + ';base64,';
@@ -33,7 +35,11 @@ function validateAttachments(files) {
       ? content.subarray(0, 8).equals(Buffer.from([137,80,78,71,13,10,26,10]))
       : isJpeg
         ? (content[0] === 0xff && content[1] === 0xd8)
-        : content.subarray(4, 8).toString('ascii') === 'ftyp';
+        : isWebp
+          ? (content.subarray(0, 4).toString('ascii') === 'RIFF' && content.subarray(8, 12).toString('ascii') === 'WEBP')
+          : isGif
+            ? ['GIF87a', 'GIF89a'].includes(content.subarray(0, 6).toString('ascii'))
+            : content.subarray(4, 8).toString('ascii') === 'ftyp';
     if (!valid) throw new Error('Le contenu ne correspond pas au format déclaré.');
     total += content.length;
     if (total > 35 * 1024 * 1024) {

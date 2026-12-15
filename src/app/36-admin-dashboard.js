@@ -1,4 +1,13 @@
 // Contrôleur du Tableau de Bord d'Administration MockUp3D
+function escapeHtml(val) {
+  return String(val ?? '')
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;');
+}
+
 export function register(app) {
   app.openAdminDashboard = function(tabName = 'tab-overview') {
     const overlay = document.querySelector('#adminDashboardOverlay');
@@ -143,13 +152,15 @@ export function register(app) {
 
     list.forEach(item => {
       const tr = document.createElement('tr');
-      const dateStr = item.date ? new Date(item.date).toLocaleString('fr-FR') : 'Date inconnue';
-      const clientName = `${item.client?.nom || 'Client'} ${item.client?.prenom || ''}`.trim();
-      const clientPhone = item.client?.telephone || '—';
-      const clientEmail = item.client?.email || '';
-      const prodName = item.product || item.productKey || 'Produit standard';
-      const qty = item.quantity || 1;
-      const totalStr = item.totalPrice || item.price || '—';
+      const dateStr = escapeHtml(item.date ? new Date(item.date).toLocaleString('fr-FR') : 'Date inconnue');
+      const clientName = escapeHtml(`${item.client?.nom || 'Client'} ${item.client?.prenom || ''}`.trim());
+      const clientPhone = escapeHtml(item.client?.telephone || '-');
+      const clientEmail = escapeHtml(item.client?.email || '');
+      const prodName = escapeHtml(item.product || item.productKey || 'Produit standard');
+      const qty = escapeHtml(item.quantity || 1);
+      const totalStr = escapeHtml(item.totalPrice || item.price || '-');
+      const safeId = escapeHtml(item.id || item.folder);
+      const safeFolder = escapeHtml(item.folder);
 
       let qualityBadge = '<span class="badge-status approved">OK</span>';
       if (item.imageResolutionDiagnostic?.status === 'warning') {
@@ -160,7 +171,7 @@ export function register(app) {
 
       tr.innerHTML = `
         <td>
-          <strong>${item.id || item.folder}</strong><br>
+          <strong>${safeId}</strong><br>
           <small style="color:#64748b;">${dateStr}</small>
         </td>
         <td>
@@ -172,9 +183,9 @@ export function register(app) {
         <td style="text-align:right;"><strong style="color:#7c3aed;">${totalStr}</strong></td>
         <td>${qualityBadge}</td>
         <td style="min-width:190px; position:relative;">
-          <select class="admin-select order-status-select" data-folder="${item.folder}" style="font-size:12px; padding:4px 8px; font-weight:700; width:100%; ${item.status === 'bat_a_valider' ? 'border-color:#f59e0b; background:#fffbeb; color:#b45309;' : (item.status === 'non_conforme' ? 'border-color:#ef4444; background:#fef2f2; color:#991b1b;' : '')}">
+          <select class="admin-select order-status-select" data-folder="${safeFolder}" style="font-size:12px; padding:4px 8px; font-weight:700; width:100%; ${item.status === 'bat_a_valider' ? 'border-color:#f59e0b; background:#fffbeb; color:#b45309;' : (item.status === 'non_conforme' ? 'border-color:#ef4444; background:#fef2f2; color:#991b1b;' : '')}">
             <option value="nouveau" ${item.status === 'nouveau' ? 'selected' : ''}>Nouveau</option>
-            <option value="bat_a_valider" ${item.status === 'bat_a_valider' ? 'selected' : ''}>⏳ Attente validation client</option>
+            <option value="bat_a_valider" ${item.status === 'bat_a_valider' ? 'selected' : ''}>Attente validation client</option>
             <option value="bat_valide_client" ${item.status === 'bat_valide_client' ? 'selected' : ''}>✓ BAT validé client</option>
             <option value="en_production" ${item.status === 'en_production' ? 'selected' : ''}>En production</option>
             <option value="termine" ${item.status === 'termine' ? 'selected' : ''}>Terminé</option>
@@ -182,10 +193,10 @@ export function register(app) {
           </select>
         </td>
         <td style="text-align:right; white-space:nowrap; min-width:260px;">
-          <button type="button" class="btn-open-order-dossier" data-folder="${item.folder}" style="font-size:11.5px; padding:5px 12px; font-weight:700; background:#4f46e5; color:#ffffff; border:none; border-radius:6px; cursor:pointer; margin-right:6px; white-space:nowrap; display:inline-flex; align-items:center; justify-content:center; gap:4px; flex-shrink:0;" title="Ouvrir le dossier complet avec validation des visuels">📁 Dossier</button>
-          <a href="/api/admin/submissions/file?folder=${encodeURIComponent(item.folder)}&file=FICHE_ATELIER.html" target="_blank" class="admin-btn outline" style="font-size:11.5px; padding:5px 9px; font-weight:700; margin-right:6px; white-space:nowrap; flex-shrink:0;" title="Ouvrir la fiche studio imprimable">📄 Fiche</a>
-          <a href="/api/admin/submissions/download-zip?folder=${encodeURIComponent(item.folder)}" class="admin-btn outline" style="font-size:11.5px; padding:5px 9px; font-weight:700; text-decoration:none; margin-right:12px; white-space:nowrap; flex-shrink:0;" title="Télécharger l'archive ZIP complète de fabrication">📦 ZIP</a>
-          <button type="button" class="btn-delete-order" data-folder="${item.folder}" data-id="${item.id}" data-client="${clientName}" style="font-size:11px; padding:4px 8px; color:#dc2626; border:1px solid #fecaca; background:#fef2f2; border-radius:6px; cursor:pointer; font-weight:600; white-space:nowrap; flex-shrink:0;" title="Supprimer définitivement la commande">Suppr.</button>
+          <button type="button" class="btn-open-order-dossier" data-folder="${safeFolder}" style="font-size:11.5px; padding:5px 12px; font-weight:700; background:#4f46e5; color:#ffffff; border:none; border-radius:6px; cursor:pointer; margin-right:6px; white-space:nowrap; display:inline-flex; align-items:center; justify-content:center; gap:4px; flex-shrink:0;" title="Ouvrir le dossier complet avec validation des visuels">Dossier</button>
+          <a href="/api/admin/submissions/file?folder=${encodeURIComponent(item.folder)}&file=FICHE_ATELIER.html" target="_blank" class="admin-btn outline" style="font-size:11.5px; padding:5px 9px; font-weight:700; margin-right:6px; white-space:nowrap; flex-shrink:0;" title="Ouvrir la fiche studio imprimable">Fiche</a>
+          <a href="/api/admin/submissions/download-zip?folder=${encodeURIComponent(item.folder)}" class="admin-btn outline" style="font-size:11.5px; padding:5px 9px; font-weight:700; text-decoration:none; margin-right:12px; white-space:nowrap; flex-shrink:0;" title="Télécharger l'archive ZIP complète de fabrication">ZIP</a>
+          <button type="button" class="btn-delete-order" data-folder="${safeFolder}" data-id="${escapeHtml(item.id)}" data-client="${clientName}" style="font-size:11px; padding:4px 8px; color:#dc2626; border:1px solid #fecaca; background:#fef2f2; border-radius:6px; cursor:pointer; font-weight:600; white-space:nowrap; flex-shrink:0;" title="Supprimer définitivement la commande">Suppr.</button>
         </td>
       `;
       tbody.appendChild(tr);
@@ -1425,18 +1436,21 @@ export function register(app) {
       const chkGlob = document.querySelector('#chkGlobalDiscountEnabled');
       const inpPerc = document.querySelector('#globalDiscountPercent');
       const inpLbl = document.querySelector('#globalDiscountLabel');
+      const inpExp = document.querySelector('#globalDiscountExpiresAt');
       const badgeGlob = document.querySelector('#globalDiscountBadge');
 
       if (chkGlob) chkGlob.checked = !!glob.enabled;
       if (inpPerc) inpPerc.value = glob.percent || 10;
       if (inpLbl) inpLbl.value = glob.label || '';
+      if (inpExp) inpExp.value = glob.expiresAt || '';
       if (badgeGlob) {
-        if (glob.enabled) {
-          badgeGlob.textContent = `Active (-${glob.percent}%)`;
+        const expPast = glob.expiresAt && new Date(`${glob.expiresAt}T23:59:59`).getTime() < Date.now();
+        if (glob.enabled && !expPast) {
+          badgeGlob.textContent = glob.expiresAt ? `Active (-${glob.percent}%, jusqu'au ${glob.expiresAt})` : `Active (-${glob.percent}%)`;
           badgeGlob.style.background = '#dcfce7';
           badgeGlob.style.color = '#15803d';
         } else {
-          badgeGlob.textContent = 'Désactivée';
+          badgeGlob.textContent = expPast && glob.enabled ? 'Expirée' : 'Désactivée';
           badgeGlob.style.background = '#fee2e2';
           badgeGlob.style.color = '#dc2626';
         }
@@ -1446,17 +1460,23 @@ export function register(app) {
       if (!tbody) return;
       const coupons = Array.isArray(d.coupons) ? d.coupons : [];
       if (coupons.length === 0) {
-        tbody.innerHTML = '<tr><td colspan="5" style="text-align:center; padding:18px; color:#94a3b8;">Aucun code cadeau configuré. Utilisez le formulaire ci-dessus pour en créer un.</td></tr>';
+        tbody.innerHTML = '<tr><td colspan="7" style="text-align:center; padding:18px; color:#94a3b8;">Aucun code cadeau configuré. Utilisez le formulaire ci-dessus pour en créer un.</td></tr>';
         return;
       }
-      tbody.innerHTML = coupons.map(c => `
+      tbody.innerHTML = coupons.map(c => {
+        const targetLabel = c.targetProduct ? (app.productDefinitions?.[c.targetProduct]?.name || c.targetProduct) : 'Tous les produits';
+        const isExp = c.expiresAt && new Date(`${c.expiresAt}T23:59:59`).getTime() < Date.now();
+        const validityLabel = c.expiresAt ? (isExp ? `Expiré (${c.expiresAt})` : `Jusqu'au ${c.expiresAt}`) : 'Illimitée';
+        return `
         <tr>
           <td><strong style="font-size:13px; color:#7c3aed; font-family:monospace; letter-spacing:0.04em;">${c.code}</strong></td>
           <td><span style="font-weight:700; color:#0f172a;">${c.type === 'percent' ? `-${c.value}%` : `-${c.value.toFixed(2)} €`}</span></td>
-          <td><span style="color:#475569;">${c.label || '—'}</span></td>
+          <td><span style="font-size:11.5px; color:#334155;">${targetLabel}</span></td>
+          <td><span style="font-size:11.5px; color:${isExp ? '#dc2626; font-weight:700;' : '#475569;'}">${validityLabel}</span></td>
+          <td><span style="color:#475569;">${c.label || '-'}</span></td>
           <td style="text-align:center;">
             <button type="button" class="btn-toggle-coupon admin-btn" data-code="${c.code}" data-active="${c.active ? '1' : '0'}" style="font-size:11px; padding:3px 8px; border-radius:6px; border:none; cursor:pointer; font-weight:700; background:${c.active ? '#dcfce7; color:#15803d;' : '#f1f5f9; color:#64748b;'}">
-              ${c.active ? '✓ Actif' : 'Inactif'}
+              ${c.active ? 'Actif' : 'Inactif'}
             </button>
           </td>
           <td style="text-align:right;">
@@ -1465,7 +1485,7 @@ export function register(app) {
             </button>
           </td>
         </tr>
-      `).join('');
+      `; }).join('');
 
       tbody.querySelectorAll('.btn-toggle-coupon').forEach(b => {
         b.addEventListener('click', async () => {
@@ -1512,6 +1532,7 @@ export function register(app) {
     const chkGlob = document.querySelector('#chkGlobalDiscountEnabled');
     const inpPerc = document.querySelector('#globalDiscountPercent');
     const inpLbl = document.querySelector('#globalDiscountLabel');
+    const inpExp = document.querySelector('#globalDiscountExpiresAt');
     try {
       const res = await fetch('/api/admin/discounts/global', {
         method: 'POST',
@@ -1519,7 +1540,8 @@ export function register(app) {
         body: JSON.stringify({
           enabled: !!chkGlob?.checked,
           percent: parseFloat(inpPerc?.value || 0),
-          label: inpLbl?.value?.trim() || ''
+          label: inpLbl?.value?.trim() || '',
+          expiresAt: inpExp?.value || ''
         })
       });
       const data = await res.json();
@@ -1533,6 +1555,8 @@ export function register(app) {
     const code = document.querySelector('#newCouponCode')?.value?.trim();
     const type = document.querySelector('#newCouponType')?.value || 'percent';
     const value = parseFloat(document.querySelector('#newCouponValue')?.value || 0);
+    const targetProduct = document.querySelector('#newCouponTargetProduct')?.value || '';
+    const expiresAt = document.querySelector('#newCouponExpiresAt')?.value || '';
     const label = document.querySelector('#newCouponLabel')?.value?.trim() || '';
 
     if (!code || value <= 0) {
@@ -1545,7 +1569,7 @@ export function register(app) {
       const res = await fetch('/api/admin/discounts/coupon', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ code, type, value, label, active: true })
+        body: JSON.stringify({ code, type, value, targetProduct, expiresAt, label, active: true })
       });
       const data = await res.json();
       if (!res.ok || !data.ok) throw new Error(data.error || 'Erreur enregistrement code.');
@@ -3578,6 +3602,16 @@ export function initialize(app) {
   closePropoBtn?.addEventListener('click', closePropo);
   cancelPropoBtn?.addEventListener('click', closePropo);
 
+  const btnTogglePropoNewClient = document.querySelector('#btnTogglePropoNewClient');
+  const propoNewClientBox = document.querySelector('#propoNewClientBox');
+  let isCreatingNewPropoClient = false;
+  btnTogglePropoNewClient?.addEventListener('click', () => {
+    isCreatingNewPropoClient = !isCreatingNewPropoClient;
+    if (propoNewClientBox) propoNewClientBox.style.display = isCreatingNewPropoClient ? 'grid' : 'none';
+    if (propoClientSelect) propoClientSelect.style.display = isCreatingNewPropoClient ? 'none' : 'block';
+    btnTogglePropoNewClient.textContent = isCreatingNewPropoClient ? 'Choisir un client existant' : '+ Nouveau client';
+  });
+
   // Upload direct d'une image pour le BAT
   btnPropoUploadCustomFile?.addEventListener('click', () => propoDirectFileInput?.click());
   propoDirectFileInput?.addEventListener('change', (e) => {
@@ -3675,22 +3709,45 @@ export function initialize(app) {
   });
 
   confirmPropoBtn?.addEventListener('click', async () => {
-    const selectedClientEmail = propoClientSelect?.value || '';
-    const cl = (app.adminClientsList || []).find(c => c.email.toLowerCase() === selectedClientEmail.toLowerCase());
-    const email = cl ? cl.email : selectedClientEmail;
-    const nom = cl ? cl.nom : 'Client';
-    const prenom = cl ? cl.prenom : '';
-    const telephone = cl ? cl.telephone : '';
+    let email = '';
+    let nom = 'Client';
+    let prenom = '';
+    let telephone = '';
+
+    if (isCreatingNewPropoClient) {
+      nom = (document.querySelector('#propoNewClientNom')?.value || '').trim();
+      prenom = (document.querySelector('#propoNewClientPrenom')?.value || '').trim();
+      email = (document.querySelector('#propoNewClientEmail')?.value || '').trim().toLowerCase();
+      telephone = (document.querySelector('#propoNewClientTel')?.value || '').trim();
+      if (!nom || !email || !email.includes('@')) {
+        await app.customAlert?.('Veuillez saisir au moins un nom et un courriel valide pour le nouveau client.', { title: 'Nouveau client incomplet' });
+        return;
+      }
+      try {
+        await fetch('/api/admin/clients/save', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ nom, prenom, email, telephone })
+        });
+        await app.loadAdminClients?.();
+      } catch {}
+    } else {
+      const selectedClientEmail = propoClientSelect?.value || '';
+      const cl = (app.adminClientsList || []).find(c => c.email.toLowerCase() === selectedClientEmail.toLowerCase());
+      email = cl ? cl.email : selectedClientEmail;
+      nom = cl ? cl.nom : 'Client';
+      prenom = cl ? cl.prenom : '';
+      telephone = cl ? cl.telephone : '';
+      if (!email || !email.includes('@')) {
+        await app.customAlert?.('Veuillez sélectionner un client enregistré ou cliquer sur "+ Nouveau client".', { title: 'Sélection client requise' });
+        return;
+      }
+    }
+
     const productKey = propoProductSelect?.value || 'mug11oz';
     const productName = propoProductSelect?.selectedOptions[0]?.text || 'Objet personnalisé';
     const quantity = parseInt(document.querySelector('#propoQuantity')?.value || '1', 10);
     const message = document.querySelector('#propoMessageText')?.value?.trim();
-
-    if (!email || !email.includes('@')) {
-      if (app.customAlert) await app.customAlert('Veuillez sélectionner un client enregistré dans la liste.', { title: 'Sélection client requise' });
-      else alert('Veuillez sélectionner un client enregistré dans la liste.');
-      return;
-    }
 
     confirmPropoBtn.disabled = true;
     confirmPropoBtn.textContent = 'Transmission en cours…';

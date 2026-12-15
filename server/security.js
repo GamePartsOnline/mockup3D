@@ -97,7 +97,7 @@ export function acceptSubmission(req, res) {
 }
 
 export async function readJson(req) {
-  const limit = 28 * 1024 * 1024;
+  const limit = 50 * 1024 * 1024;
   if (Number(req.headers['content-length']) > limit) {
     throw Object.assign(new Error('Fichiers trop volumineux'), { status: 413 });
   }

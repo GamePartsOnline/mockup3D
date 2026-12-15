@@ -20,7 +20,6 @@ document.querySelector('#imageInput').addEventListener('change', async e => {
   if (hadDefaultLogo) {
     app.imagesList = (app.imagesList || []).filter(i => !i.isDefaultLogo && i.url !== '/logo-graph2print.png' && !i.id?.startsWith('default-logo-') && !(i.name && i.name.toLowerCase().includes('graph2print')));
   }
-  if (app.clientMode) app.proposeClientImages?.(files);
   const lowRes = [];
   for (const file of files) {
     const url = URL.createObjectURL(file);
@@ -39,9 +38,10 @@ document.querySelector('#imageInput').addEventListener('change', async e => {
           const used = new Set(app.imagesList.map(i => i.side));
           defSide = (used.has('A') && !used.has('B')) ? 'B' : ((used.has('A') && !used.has('heart')) ? 'heart' : 'A');
         }
+        const fullBleed = ['mousePad', 'coaster', 'coasterRound', 'magnetSquare', 'aluPlateA4', 'puzzle', 'poster', 'cushion', 'photoFrame', 'pencilCase'].includes(app.currentProductKey);
         const item = {
           id: `${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
-          name: file.name, mime: file.type || '', img, scale: 1, scaleX: 1, scaleY: 1, x: 0, y: 0, rotation: 0, fitMode: 'contain',
+          name: file.name, mime: file.type || '', originalFile: file, img, scale: 1, scaleX: 1, scaleY: 1, x: 0, y: 0, rotation: 0, fitMode: fullBleed ? 'cover' : 'contain',
           side: defSide
         };
         app.imagesList.push(item);
@@ -61,7 +61,7 @@ document.querySelector('#imageInput').addEventListener('change', async e => {
   if (lowRes.length) {
     app.showToast(`Attention : résolution faible détectée sur ${lowRes.join(', ')}. Risque de flou à l'impression.`);
   } else {
-    app.showToast(app.clientMode ? `${files.length} image(s) ajoutée(s) (soumise(s) à validation catalogue)` : `${files.length} image(s) ajoutée(s)`);
+    app.showToast(`${files.length} image(s) ajoutée(s)`);
   }
 });
 document.querySelector('#productSelect').onchange = e => {
@@ -118,6 +118,15 @@ document.querySelector('#productSelect').onchange = e => {
       priceBadge.textContent = priceMap[app.currentProductKey];
     }
   }
+  const curMeta = (app?.productsConfig || []).find(p => p.key === app.currentProductKey || p.id === app.currentProductKey);
+  const isComingSoon = !!curMeta?.comingSoon;
+  ['#submitCreation', '#simpleSubmitBtn'].forEach(sel => {
+    const btn = document.querySelector(sel);
+    if (!btn) return;
+    if (!btn.dataset.origLabel) btn.dataset.origLabel = btn.textContent;
+    btn.textContent = isComingSoon ? 'Bientôt disponible (simulation)' : btn.dataset.origLabel;
+    btn.classList.toggle('coming-soon-disabled', isComingSoon);
+  });
 
   document.querySelector('#handleColorWrap').hidden = !isMug;
   document.querySelector('#innerColorWrap').hidden = !isMug;
@@ -324,4 +333,30 @@ Object.entries(app.sliders).forEach(([id, [out, format, convert]]) => document.q
   document.querySelector(`#${out}`).value = format(e.target.value);
   app.requestBuildTexture();
 }));
+
+const urlParams = new URLSearchParams(window.location.search);
+const urlProduct = urlParams.get('product');
+const urlImage = urlParams.get('image');
+const urlImageName = urlParams.get('name') || 'Motif Graph2Print';
+
+if (urlProduct && app.productDefinitions?.[urlProduct]) {
+  const sel = document.querySelector('#productSelect');
+  if (sel) sel.value = urlProduct;
+}
+
+if ((urlProduct && app.productDefinitions?.[urlProduct]) || urlImage) {
+  setTimeout(() => {
+    if (urlProduct && app.productDefinitions?.[urlProduct]) {
+      const sel = document.querySelector('#productSelect');
+      if (sel && app.currentProductKey !== urlProduct) {
+        sel.value = urlProduct;
+        sel.dispatchEvent(new Event('change'));
+      }
+      if (app.clientMode) app.clientSelectedProduct = true;
+    }
+    if (urlImage && (urlImage.startsWith('https://graph2print.com/images/') || urlImage.startsWith('http://127.0.0.1:4321/images/'))) {
+      app.addImageFromUrl?.(`/api/import-g2p-image?url=${encodeURIComponent(urlImage)}`, urlImageName);
+    }
+  }, 220);
+}
 }

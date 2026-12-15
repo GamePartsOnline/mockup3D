@@ -22,7 +22,7 @@ export const coasterProduct = {
 
     // Base (cork or foam)
     const baseGeo = new THREE.ExtrudeGeometry(shape, { depth: 0.03, bevelEnabled: true, bevelSegments: 2, bevelSize: 0.005, bevelThickness: 0.005, curveSegments: 16 });
-    baseGeo.rotateX(Math.PI / 2); baseGeo.translate(0, -0.015, 0);
+    baseGeo.rotateX(Math.PI / 2); baseGeo.translate(0, -0.006, 0);
     // Darker, rougher base for cork/foam look
     const baseMaterial = new THREE.MeshStandardMaterial({ color: 0x3d2b1f, roughness: 1.0, metalness: 0.0 });
     const base = new THREE.Mesh(baseGeo, baseMaterial);
