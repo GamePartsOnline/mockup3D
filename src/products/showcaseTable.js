@@ -30,12 +30,12 @@ export const SHOWCASE_LAYOUT = [
   { key: 'photoFrame', def: photoFrameProduct, label: 'Poster A4 (Sans cadre)', price: '12,00 €', pos: [1.55, 0.001, -0.44], scale: 0.56, rot: [0, -0.18, 0] },
   { key: 'cap', def: capProduct, label: 'Casquette 3D (Front 120×65 mm)', price: '15,00 €', pos: [2.05, 0.024, -0.45], scale: 0.30, rot: [0, -0.22, 0] },
   { key: 'mug11oz', def: mug11ozProduct, label: 'Mug blanc 11 oz (Ø 82×95 mm)', price: '13,00 €', pos: [2.45, 0.001, -0.42], scale: 0.165, rot: [0, 2.70, 0] },
-  // Rangée centrale : (Puzzle), Tapis de souris, Trousse, Sous-verres, Aimant carré
-  { key: 'puzzle', def: puzzleProduct, label: 'Puzzle 120 pièces (280×195×2 mm)', price: '15,00 €', pos: [-1.15, 0.005, 0.28], scale: 0.25, rot: [0, 0.02, 0] },
-  { key: 'mousePad', def: mousePadProduct, label: 'Tapis de souris (240×200×3 mm)', price: '10,00 €', pos: [-0.45, 0.022, 0.28], scale: 0.2463, rot: [0, -0.02, 0] },
-  { key: 'pencilCase', def: pencilCaseProduct, label: 'Trousse (210×130×10 mm)', price: '11,00 €', pos: [0.45, 0.013, 0.28], scale: 0.25, rot: [0, -0.03, 0] },
-  { key: 'coaster', def: coasterProduct, label: 'Sous-verre carré (90×90×3 mm)', price: '8,00 €', pos: [1.20, 0.013, 0.26], scale: 0.2473, rot: [0, 0.05, 0] },
-  { key: 'coasterRound', def: coasterRoundProduct, label: 'Sous-verre rond (90×90×3 mm)', price: '8,00 €', pos: [1.75, 0.008, 0.28], scale: 0.225, rot: [0, 0, 0] },
+  // Rangée centrale : Puzzle, Tapis de souris, Trousse, Sous-verres, Aimant carré
+  { key: 'puzzle', def: puzzleProduct, label: 'Puzzle 120 pièces (280×195×2 mm)', price: '15,00 €', pos: [-1.00, 0.005, 0.28], scale: 0.25, rot: [0, 0.02, 0] },
+  { key: 'mousePad', def: mousePadProduct, label: 'Tapis de souris (240×200×3 mm)', price: '10,00 €', pos: [-0.10, 0.022, 0.28], scale: 0.2463, rot: [0, -0.02, 0] },
+  { key: 'pencilCase', def: pencilCaseProduct, label: 'Trousse (210×130×10 mm)', price: '11,00 €', pos: [0.72, 0.013, 0.28], scale: 0.25, rot: [0, -0.03, 0] },
+  { key: 'coaster', def: coasterProduct, label: 'Sous-verre carré (90×90×3 mm)', price: '8,00 €', pos: [1.32, 0.013, 0.26], scale: 0.2473, rot: [0, 0.05, 0] },
+  { key: 'coasterRound', def: coasterRoundProduct, label: 'Sous-verre rond (90×90×3 mm)', price: '8,00 €', pos: [1.80, 0.008, 0.28], scale: 0.225, rot: [0, 0, 0] },
   { key: 'magnetSquare', def: magnetSquareProduct, label: 'Aimant carré 5 × 5 cm (50×50×2 mm)', price: '6,00 €', pos: [2.25, 0.003, 0.28], scale: 0.2473, rot: [0, -0.06, 0] },
   // Rangée avant : Porte-clés Unisub et Bracelet événementiel
   { key: 'keychainRect', def: keychainRectProduct, label: 'Porte-clés rectangle (40.6×57.15×1.14 mm)', price: '6,00 €', pos: [-0.30, 0.002, 0.80], scale: 0.2479, rot: [-Math.PI / 2, 0, 0.05] },
