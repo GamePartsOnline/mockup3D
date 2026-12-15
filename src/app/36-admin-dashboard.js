@@ -2841,6 +2841,40 @@ export function register(app) {
     const topProdLabel = topProdObj ? topProdObj.name : 'Mug blanc 11oz';
 
     const elTotalOrders = document.querySelector('#statTotalPersonalizedOrders');
+    fetch('/api/admin/analytics', { headers: authHeaders() })
+      .then(r => r.ok ? r.json() : null)
+      .then(a => {
+        if (!a?.ok) return;
+        const setTxt = (id, v) => { const el = document.querySelector(id); if (el) el.textContent = v; };
+        setTxt('#statVisitsToday', a.today?.views ?? 0);
+        setTxt('#statUniquesToday', `${a.today?.uniques ?? 0} visiteur(s) unique(s)`);
+        setTxt('#statVisits7d', a.last7d?.views ?? 0);
+        setTxt('#statUniques7d', `${a.last7d?.uniques ?? 0} visiteur(s) unique(s)`);
+        setTxt('#statVisits30d', a.last30d?.views ?? 0);
+        setTxt('#statUniques30d', `${a.last30d?.uniques ?? 0} visiteur(s) unique(s)`);
+        setTxt('#statVisitsTotal', a.totalViews ?? 0);
+        setTxt('#statDevicesSplit', `Mobile : ${a.devices?.mobile ?? 0} / Ordinateur : ${a.devices?.desktop ?? 0}`);
+        const prodEl = document.querySelector('#statTopVisitedProducts');
+        if (prodEl) {
+          prodEl.innerHTML = Array.isArray(a.topProducts) && a.topProducts.length
+            ? a.topProducts.map(x => `<div><strong>${escapeHtml(x.name)}</strong> : ${Number(x.count)}</div>`).join('')
+            : 'Aucune donnée';
+        }
+        const refEl = document.querySelector('#statTopReferrers');
+        if (refEl) {
+          refEl.innerHTML = Array.isArray(a.topReferrers) && a.topReferrers.length
+            ? a.topReferrers.map(x => `<div><strong>${escapeHtml(x.name)}</strong> : ${Number(x.count)}</div>`).join('')
+            : 'Accès direct';
+        }
+        const g2pEl = document.querySelector('#statG2pSummary');
+        if (g2pEl && a.g2p) {
+          const topG2p = Array.isArray(a.g2p.topPages) && a.g2p.topPages.length
+            ? a.g2p.topPages.slice(0, 3).map(x => `${escapeHtml(x.name)} (${Number(x.count)})`).join(', ')
+            : 'aucune page';
+          g2pEl.innerHTML = `<div>Aujourd'hui : <strong>${Number(a.g2p.today?.views || 0)}</strong> (${Number(a.g2p.today?.uniques || 0)} uniq.)</div><div>7j : <strong>${Number(a.g2p.last7d?.views || 0)}</strong> · Total : <strong>${Number(a.g2p.totalViews || 0)}</strong></div><div style="color:#64748b; margin-top:2px;">Top : ${topG2p}</div>`;
+        }
+      })
+      .catch(() => {});
     const elTopVisName = document.querySelector('#statTopVisualName');
     const elTopVisCat = document.querySelector('#statTopVisualCategory');
     const elTopProd = document.querySelector('#statTopProductKey');

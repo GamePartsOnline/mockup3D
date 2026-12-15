@@ -8,10 +8,10 @@ export function createTshirtStand() {
   const woodMat = new THREE.MeshStandardMaterial({ color: 0xd8b88c, roughness: 0.45, metalness: 0.05 });
   const base = new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.16, 0.022, 32), metalMat);
   base.position.set(0, -0.209, -0.02); base.castShadow = true; base.receiveShadow = true; stand.add(base);
-  const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.012, 0.012, 0.71, 16), metalMat);
-  pole.position.set(0, 0.145, -0.025); pole.castShadow = true; stand.add(pole);
-  const neckBlock = new THREE.Mesh(new THREE.CylinderGeometry(0.022, 0.018, 0.032, 20), woodMat);
-  neckBlock.position.set(0, 0.525, -0.025); stand.add(neckBlock);
+  const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.012, 0.012, 0.86, 16), metalMat);
+  pole.position.set(0, 0.22, -0.025); pole.castShadow = true; stand.add(pole);
+  const neckBlock = new THREE.Mesh(new THREE.CylinderGeometry(0.032, 0.020, 0.026, 24), woodMat);
+  neckBlock.position.set(0, 0.655, -0.025); neckBlock.castShadow = true; stand.add(neckBlock);
   const bar = new THREE.Mesh(new THREE.CylinderGeometry(0.011, 0.011, 0.30, 16), woodMat);
   bar.rotation.z = Math.PI / 2; bar.position.set(0, 0.50, -0.02); stand.add(bar);
   return stand;

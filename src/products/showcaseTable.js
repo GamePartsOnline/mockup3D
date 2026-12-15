@@ -28,7 +28,7 @@ export const SHOWCASE_LAYOUT = [
   { key: 'tshirt3D', def: tshirt3DProduct, label: 'T-shirt 3D (A4 210×297 mm)', price: '20,00 €', pos: [-0.68, 0.517, -0.45], scale: 2.35, rot: [0, 0.12, 0], withStand: true },
   { key: 'cushion', def: cushionProduct, label: 'Housse de coussin (400×400×150 mm)', price: '17,00 €', pos: [0.60, 0.111, -0.45], scale: 0.50, rot: [0, -0.04, 0] },
   { key: 'photoFrame', def: photoFrameProduct, label: 'Poster A4 (Sans cadre)', price: '12,00 €', pos: [1.55, 0.001, -0.44], scale: 0.56, rot: [0, -0.18, 0] },
-  { key: 'cap', def: capProduct, label: 'Casquette 3D (Front 120×65 mm)', price: '15,00 €', pos: [2.05, 0.024, -0.45], scale: 0.30, rot: [0, -0.22, 0] },
+  { key: 'cap', def: capProduct, label: 'Casquette 3D (Front 120×65 mm)', price: '15,00 €', pos: [-0.685, 2.05, -0.49], scale: 0.28, rot: [0.16, 0.12, 0], floorY: 2.05 },
   { key: 'mug11oz', def: mug11ozProduct, label: 'Mug blanc 11 oz (Ø 82×95 mm)', price: '13,00 €', pos: [2.45, 0.001, -0.42], scale: 0.165, rot: [0, 2.70, 0] },
   // Rangée centrale : Puzzle, Tapis de souris, Trousse, Sous-verres, Aimant carré
   { key: 'puzzle', def: puzzleProduct, label: 'Puzzle 120 pièces (280×195×2 mm)', price: '15,00 €', pos: [-1.00, 0.005, 0.28], scale: 0.25, rot: [0, 0.02, 0] },

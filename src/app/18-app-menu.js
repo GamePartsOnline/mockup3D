@@ -114,6 +114,24 @@ export function initialize(app) {
     silent: true
   });
 
+  if (!window.__mockup3dHitSent) {
+    window.__mockup3dHitSent = true;
+    try {
+      const qs = new URLSearchParams(window.location.search);
+      const payload = JSON.stringify({
+        path: window.location.pathname + window.location.search,
+        product: qs.get('product') || '',
+        referrer: document.referrer || '',
+        mobile: /Mobi|Android|iPhone|iPad/i.test(navigator.userAgent || '')
+      });
+      if (navigator.sendBeacon) {
+        navigator.sendBeacon('/api/analytics/hit', new Blob([payload], { type: 'application/json' }));
+      } else {
+        fetch('/api/analytics/hit', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: payload, keepalive: true }).catch(() => {});
+      }
+    } catch {}
+  }
+
   // Menu Catalogue
   document.querySelector('#menuCatOpen')?.addEventListener('click', () => {
     document.querySelector('#openCatalogBtn')?.click();

@@ -2,7 +2,8 @@ import http from 'node:http';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { json, secureHeaders } from './server/security.js';
+import { authorizeAdmin, json, secureHeaders } from './server/security.js';
+import { recordAnalyticsHit, getAnalyticsStats } from './server/analytics.js';
 import { mailConfigured, submit } from './server/submissions.js';
 import { getCatalog, saveCatalog, emptyCatalogTrash } from './server/catalog.js';
 import { getCategories, saveCategories } from './server/categories.js';
@@ -177,6 +178,13 @@ const server = http.createServer(async (req, res) => {
     }
     if (route === '/api/admin/products/toggle' && req.method === 'POST') {
       return await toggleProductStatus(req, res);
+    }
+    if (route === '/api/analytics/hit' && (req.method === 'POST' || req.method === 'OPTIONS')) {
+      return await recordAnalyticsHit(req, res);
+    }
+    if (route === '/api/admin/analytics' && req.method === 'GET') {
+      if (!authorizeAdmin(req, res)) return;
+      return await getAnalyticsStats(req, res);
     }
     await serveStatic(req, res, dist);
   } catch (error) {
