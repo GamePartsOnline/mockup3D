@@ -40,7 +40,7 @@ async function saveSessions() {
       if (sess && sess.expiresAt > now) obj[tok] = sess;
       else clientSessions.delete(tok);
     }
-    await fs.writeFile(sessionsFile, JSON.stringify(obj), 'utf8');
+    await writeFileAtomic(sessionsFile, JSON.stringify(obj));
   } catch {}
 }
 
@@ -101,11 +101,29 @@ export function getClientSession(req) {
   const cookieTok = parseCookie(req.headers.cookie, 'g2p_client_session');
   const token = bearer || cookieTok;
   const session = token ? clientSessions.get(token) : null;
-  if (!session || session.expiresAt < Date.now()) {
+  // Les sessions ouvertes avant la verification des adresses (sans verified) ne sont plus acceptees.
+  if (!session || session.expiresAt < Date.now() || session.verified !== true) {
     if (token && session) clientSessions.delete(token);
     return null;
   }
   return session;
+}
+
+// Compte de confiance : adresse verifiee par lien courriel, ou mot de passe pose par l'atelier.
+function isTrustedAccount(client) {
+  return !!(client && client.passwordHash && (client.emailVerifiedAt || client.passwordSetByAtelierAt));
+}
+
+// Ecriture atomique : fichier temporaire puis renommage (jamais de fichier a moitie ecrit).
+async function writeFileAtomic(file, content) {
+  const tmp = `${file}.${process.pid}.${crypto.randomBytes(4).toString('hex')}.tmp`;
+  await fs.writeFile(tmp, content, 'utf8');
+  try {
+    await fs.rename(tmp, file);
+  } catch (err) {
+    await fs.unlink(tmp).catch(() => {});
+    throw err;
+  }
 }
 
 function verifyPassword(password, stored) {
@@ -173,7 +191,8 @@ async function loadClients() {
     return validList;
   } catch (err) {
     console.error('Erreur lecture clients.json:', err);
-    return [];
+    // Ne jamais renvoyer une liste vide : l'appelant l'enregistrerait et effacerait tous les comptes.
+    throw new Error('Lecture du fichier clients impossible.');
   }
 }
 
@@ -182,7 +201,7 @@ async function saveClients(list) {
     if (!fsSync.existsSync(dataDir)) {
       await fs.mkdir(dataDir, { recursive: true });
     }
-    await fs.writeFile(clientsFile, JSON.stringify(list, null, 2), 'utf8');
+    await writeFileAtomic(clientsFile, JSON.stringify(list, null, 2));
     return true;
   } catch (err) {
     console.error('Erreur ecriture clients.json:', err);
@@ -533,8 +552,9 @@ export async function adminSaveClient(req, res) {
       c.ville = body.ville !== undefined ? String(body.ville).trim() : c.ville;
       c.notes = body.notes !== undefined ? String(body.notes).trim() : c.notes;
       if (body.isTest !== undefined) c.isTest = !!body.isTest;
-      if (body.newPassword && body.newPassword.length >= 6) {
+      if (body.newPassword && body.newPassword.length >= 6 && body.newPassword !== LEGACY_SHARED_PASSWORD) {
         c.passwordHash = hashPassword(body.newPassword);
+        c.passwordSetByAtelierAt = new Date().toISOString();
       }
       clients[idx] = c;
     } else {
@@ -543,6 +563,7 @@ export async function adminSaveClient(req, res) {
         id: `CLI-${Date.now().toString(36).toUpperCase()}-${Math.floor(Math.random() * 900 + 100)}`,
         email,
         passwordHash: body.password && body.password !== LEGACY_SHARED_PASSWORD ? hashPassword(body.password) : null,
+        ...(body.password && body.password !== LEGACY_SHARED_PASSWORD ? { passwordSetByAtelierAt: new Date().toISOString() } : {}),
         nom: String(body.nom || 'Client').trim(),
         prenom: String(body.prenom || '').trim(),
         telephone: String(body.telephone || '').trim(),
@@ -592,10 +613,10 @@ async function loadActivations() {
 
 async function saveActivations(obj) {
   await fs.mkdir(dataDir, { recursive: true });
-  await fs.writeFile(activationsFile, JSON.stringify(obj), 'utf8');
+  await writeFileAtomic(activationsFile, JSON.stringify(obj));
 }
 
-async function sendActivationMail(email, prenom, link) {
+async function sendActivationMail(email, link) {
   const nodemailer = (await import('nodemailer')).default;
   const port = Number(process.env.SMTP_PORT || 587);
   const transporter = nodemailer.createTransport({
@@ -611,7 +632,7 @@ async function sendActivationMail(email, prenom, link) {
     to: email,
     subject: 'Activez votre compte Graph2Print MockUp3D',
     text: [
-      `Bonjour${prenom ? ' ' + prenom : ''},`,
+      'Bonjour,',
       '',
       'Pour activer votre compte client Graph2Print MockUp3D, ouvrez ce lien dans les 24 heures :',
       link,
@@ -633,10 +654,10 @@ export async function clientRegister(req, res) {
     const body = await readJson(req);
     const email = (body.email || '').trim().toLowerCase();
     const password = String(body.password || '').trim();
-    const nom = String(body.nom || '').trim();
-    const prenom = String(body.prenom || '').trim();
+    const nom = String(body.nom || '').trim().slice(0, 80);
+    const prenom = String(body.prenom || '').trim().slice(0, 80);
 
-    if (!email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+    if (!email || email.length > 254 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
       return json(res, 400, { error: 'Adresse courriel valide requise.' });
     }
     if (!password || password.length < 8 || password === LEGACY_SHARED_PASSWORD) {
@@ -652,6 +673,9 @@ export async function clientRegister(req, res) {
     // Limite propre aux inscriptions (evite l'envoi massif de courriels) : 5 par adresse IP et par heure.
     // Compteur separe des connexions : au stand, tous les appareils partagent la meme adresse IP.
     const now = Date.now();
+    if (registerAttempts.size > 5000) {
+      for (const [k, v] of registerAttempts) if (now - v.start >= REGISTER_WINDOW_MS) registerAttempts.delete(k);
+    }
     const reg = registerAttempts.get(ip);
     if (reg && now - reg.start < REGISTER_WINDOW_MS && reg.count >= REGISTER_MAX) {
       return json(res, 429, { error: 'Trop de demandes. Réessayez plus tard.' });
@@ -661,8 +685,9 @@ export async function clientRegister(req, res) {
 
     const clients = await loadClients();
     const existing = clients.find(c => String(c.email || '').toLowerCase() === email);
-    if (existing && existing.passwordHash) {
-      // Compte deja actif : meme reponse, aucun courriel, aucune information revelee.
+    if (isTrustedAccount(existing)) {
+      // Compte deja actif et verifie : meme reponse, aucun courriel, aucune information revelee.
+      // Un compte non verifie (ancienne inscription) recoit un lien : le vrai proprietaire de l'adresse le reprend.
       return json(res, 202, { ok: true, pending: true, message: REGISTER_DONE_MESSAGE });
     }
 
@@ -683,7 +708,7 @@ export async function clientRegister(req, res) {
     await saveActivations(activations);
 
     try {
-      await sendActivationMail(email, prenom, `${publicSiteUrl()}/api/client/activate?token=${token}`);
+      await sendActivationMail(email, `${publicSiteUrl()}/api/client/activate?token=${token}`);
     } catch (mailErr) {
       console.error('clientRegister mail error:', mailErr?.message || mailErr);
       delete activations[token];
@@ -726,6 +751,7 @@ async function readFormBody(req) {
   return new URLSearchParams(Buffer.concat(chunks).toString('utf8'));
 }
 
+const activationFailures = new Map();
 const INVALID_LINK = ['Lien invalide ou expiré', "Ce lien d'activation n'est plus valable. Recommencez l'inscription ou contactez l'atelier."];
 
 // GET : affiche le formulaire. POST : verifie le mot de passe choisi a l'inscription, puis active.
@@ -741,7 +767,11 @@ export async function clientActivate(req, res) {
     }
 
     const ip = clientAddress(req);
-    if (loginBlocked(ip)) return activationPage(res, 429, 'Trop de tentatives', 'Réessayez dans quelques minutes.');
+    const now = Date.now();
+    const fails = activationFailures.get(ip);
+    if (fails && now - fails.start < LOGIN_WINDOW_MS && fails.count >= 20) {
+      return activationPage(res, 429, 'Trop de tentatives', 'Réessayez dans quelques minutes.');
+    }
     const form = await readFormBody(req);
     const token = String(form.get('token') || '');
     const password = String(form.get('password') || '').trim();
@@ -750,7 +780,8 @@ export async function clientActivate(req, res) {
     if (!pending) return activationPage(res, 400, ...INVALID_LINK);
 
     if (!verifyPassword(password, pending.passwordHash)) {
-      recordLoginFailure(ip);
+      if (!fails || now - fails.start >= LOGIN_WINDOW_MS) activationFailures.set(ip, { start: now, count: 1 });
+      else fails.count += 1;
       pending.failures = (pending.failures || 0) + 1;
       if (pending.failures >= 5) {
         delete activations[token];
@@ -766,10 +797,11 @@ export async function clientActivate(req, res) {
 
     const clients = await loadClients();
     let client = clients.find(c => String(c.email || '').toLowerCase() === pending.email);
-    if (client && client.passwordHash) {
+    if (isTrustedAccount(client)) {
       return activationPage(res, 200, 'Compte déjà actif', 'Ce compte est déjà activé. Connectez-vous avec votre mot de passe.');
     }
     if (client) {
+      // Fiche sans mot de passe, ou mot de passe jamais verifie : le proprietaire de l'adresse la reprend.
       client.passwordHash = pending.passwordHash;
       if (pending.nom) client.nom = pending.nom;
       if (pending.prenom) client.prenom = pending.prenom;
@@ -793,7 +825,13 @@ export async function clientActivate(req, res) {
       clients.push(client);
     }
     client.emailVerifiedAt = new Date().toISOString();
-    await saveClients(clients);
+    if (!(await saveClients(clients))) {
+      return activationPage(res, 500, 'Erreur', "L'activation n'a pas pu être enregistrée. Réessayez plus tard ou contactez l'atelier.");
+    }
+    // Fermer les sessions eventuellement ouvertes sur cette fiche avant verification.
+    ensureSessionsLoaded();
+    for (const [tok, sess] of clientSessions) if (sess.clientId === client.id) clientSessions.delete(tok);
+    await saveSessions();
     return activationPage(res, 200, 'Compte activé', 'Votre compte est activé. Vous pouvez maintenant vous connecter avec votre adresse courriel et votre mot de passe.');
   } catch (err) {
     console.error('clientActivate error:', err);
@@ -823,12 +861,16 @@ export async function clientLogin(req, res) {
       recordLoginFailure(ip);
       return json(res, 401, { error: 'Identifiants incorrects. Vérifiez votre courriel et votre mot de passe.' });
     }
+    if (!isTrustedAccount(client)) {
+      return json(res, 403, { error: "Pour sécuriser votre compte, confirmez votre adresse : refaites l'inscription avec la même adresse courriel, un lien d'activation vous sera envoyé. Ou contactez l'atelier." });
+    }
 
     ensureSessionsLoaded();
     const token = crypto.randomBytes(32).toString('hex');
     clientSessions.set(token, {
       clientId: client.id,
       email: client.email,
+      verified: true,
       expiresAt: Date.now() + 30 * 24 * 3600 * 1000
     });
     await saveSessions();
@@ -894,11 +936,9 @@ export async function clientGetProfile(req, res) {
 
 export async function clientUpdateProfile(req, res) {
   try {
-    const authHeader = req.headers.authorization || '';
-    const token = authHeader.replace(/^Bearer\s+/i, '').trim();
-    const session = clientSessions.get(token);
+    const session = getClientSession(req);
 
-    if (!session || session.expiresAt < Date.now()) {
+    if (!session) {
       return json(res, 401, { error: 'Session expirée ou invalide. Veuillez vous reconnecter.' });
     }
 
@@ -1167,11 +1207,9 @@ export function generateAiAssistantResponse(questionText, clientName = 'Client')
 
 export async function clientSendMessage(req, res) {
   try {
-    const authHeader = req.headers.authorization || '';
-    const token = authHeader.replace(/^Bearer\s+/i, '').trim();
-    const session = clientSessions.get(token);
+    const session = getClientSession(req);
 
-    if (!session || session.expiresAt < Date.now()) {
+    if (!session) {
       return json(res, 401, { error: 'Session expirée ou invalide. Veuillez vous reconnecter.' });
     }
 
