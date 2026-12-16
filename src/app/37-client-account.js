@@ -700,6 +700,18 @@ export function initialize(app) {
       const data = await res.json();
       if (!res.ok || !data.ok) throw new Error(data.error || 'Erreur lors de la création du compte.');
 
+      if (data.pending) {
+        // Compte active seulement apres ouverture du lien recu par courriel.
+        formReg.reset?.();
+        if (authMsg) {
+          authMsg.style.display = 'block';
+          authMsg.style.background = '#f0fdf4';
+          authMsg.style.color = '#166534';
+          authMsg.textContent = data.message;
+        }
+        return;
+      }
+
       localStorage.setItem(CLIENT_STORAGE_TOKEN, data.token);
       localStorage.setItem(CLIENT_STORAGE_PROFILE, JSON.stringify(data.client));
       app.showToast?.('Votre compte a été créé avec succès !');

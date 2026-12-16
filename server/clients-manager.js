@@ -569,6 +569,60 @@ export async function adminSaveClient(req, res) {
 // API ESPACE CLIENT CONNECTE
 // ----------------------------------------------------
 
+// Inscription et activation : aucun acces n'est donne sans preuve de possession de l'adresse courriel.
+// 1) POST /api/client/register enregistre une demande et envoie un lien d'activation (24 h).
+// 2) GET /api/client/activate?token=... cree ou active le compte. Le client se connecte ensuite.
+// La reponse est identique que l'adresse soit connue ou non (aucune adresse revelee).
+const activationsFile = path.join(dataDir, 'client-activations.json');
+const ACTIVATION_TTL_MS = 24 * 3600 * 1000;
+const REGISTER_DONE_MESSAGE = "Si cette adresse peut être utilisée, un lien d'activation vient d'y être envoyé. Ouvrez-le dans les 24 heures pour activer votre compte, puis connectez-vous.";
+const registerAttempts = new Map();
+const REGISTER_WINDOW_MS = 60 * 60 * 1000;
+const REGISTER_MAX = 5;
+const smtpReady = () => !!(process.env.SMTP_HOST && process.env.SMTP_USER && process.env.SMTP_PASS);
+const publicSiteUrl = () => String(process.env.PUBLIC_URL || 'https://mockup3d.gposarl.com').replace(/\/+$/, '');
+
+async function loadActivations() {
+  try {
+    const raw = JSON.parse(await fs.readFile(activationsFile, 'utf8'));
+    const now = Date.now();
+    return Object.fromEntries(Object.entries(raw || {}).filter(([, a]) => a && a.expiresAt > now));
+  } catch { return {}; }
+}
+
+async function saveActivations(obj) {
+  await fs.mkdir(dataDir, { recursive: true });
+  await fs.writeFile(activationsFile, JSON.stringify(obj), 'utf8');
+}
+
+async function sendActivationMail(email, prenom, link) {
+  const nodemailer = (await import('nodemailer')).default;
+  const port = Number(process.env.SMTP_PORT || 587);
+  const transporter = nodemailer.createTransport({
+    host: process.env.SMTP_HOST,
+    port,
+    secure: port === 465,
+    auth: { user: process.env.SMTP_USER, pass: process.env.SMTP_PASS },
+    connectionTimeout: 10_000, greetingTimeout: 10_000, socketTimeout: 30_000,
+    disableFileAccess: true, disableUrlAccess: true
+  });
+  await transporter.sendMail({
+    from: process.env.SMTP_FROM || process.env.SMTP_USER,
+    to: email,
+    subject: 'Activez votre compte Graph2Print MockUp3D',
+    text: [
+      `Bonjour${prenom ? ' ' + prenom : ''},`,
+      '',
+      'Pour activer votre compte client Graph2Print MockUp3D, ouvrez ce lien dans les 24 heures :',
+      link,
+      '',
+      "Si vous n'êtes pas à l'origine de cette demande, ignorez ce message : aucun compte ne sera activé.",
+      '',
+      'Graph2Print, un service de GPO SARL'
+    ].join('\n')
+  });
+}
+
 export async function clientRegister(req, res) {
   try {
     const ip = clientAddress(req);
@@ -582,79 +636,168 @@ export async function clientRegister(req, res) {
     const nom = String(body.nom || '').trim();
     const prenom = String(body.prenom || '').trim();
 
-    if (!email || !email.includes('@')) {
+    if (!email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
       return json(res, 400, { error: 'Adresse courriel valide requise.' });
     }
-    if (!password || password.length < 6 || password === LEGACY_SHARED_PASSWORD) {
-      return json(res, 400, { error: 'Le mot de passe doit comporter au moins 6 caractères.' });
+    if (!password || password.length < 8 || password === LEGACY_SHARED_PASSWORD) {
+      return json(res, 400, { error: 'Le mot de passe doit comporter au moins 8 caractères.' });
     }
     if (!nom) {
       return json(res, 400, { error: 'Votre nom est requis.' });
     }
+    if (!smtpReady()) {
+      return json(res, 503, { error: "L'inscription en ligne est momentanément indisponible. Contactez l'atelier pour obtenir votre accès." });
+    }
+
+    // Limite propre aux inscriptions (evite l'envoi massif de courriels) : 5 par adresse IP et par heure.
+    // Compteur separe des connexions : au stand, tous les appareils partagent la meme adresse IP.
+    const now = Date.now();
+    const reg = registerAttempts.get(ip);
+    if (reg && now - reg.start < REGISTER_WINDOW_MS && reg.count >= REGISTER_MAX) {
+      return json(res, 429, { error: 'Trop de demandes. Réessayez plus tard.' });
+    }
+    if (!reg || now - reg.start >= REGISTER_WINDOW_MS) registerAttempts.set(ip, { start: now, count: 1 });
+    else reg.count += 1;
 
     const clients = await loadClients();
-    const existing = clients.find(c => c.email.toLowerCase() === email);
+    const existing = clients.find(c => String(c.email || '').toLowerCase() === email);
     if (existing && existing.passwordHash) {
-      recordLoginFailure(ip);
-      return json(res, 409, { error: 'Un compte existe déjà avec cette adresse courriel. Veuillez vous connecter.' });
+      // Compte deja actif : meme reponse, aucun courriel, aucune information revelee.
+      return json(res, 202, { ok: true, pending: true, message: REGISTER_DONE_MESSAGE });
     }
 
-    let targetClient = existing;
-    if (targetClient) {
-      // Activation d'une fiche creee automatiquement lors d'une commande sans mot de passe
-      targetClient.passwordHash = hashPassword(password);
-      if (nom) targetClient.nom = nom;
-      if (prenom) targetClient.prenom = prenom;
-      if (body.telephone) targetClient.telephone = String(body.telephone).trim();
-      if (body.adresse) targetClient.adresse = String(body.adresse).trim();
-      if (body.codePostal) targetClient.codePostal = String(body.codePostal).trim();
-      if (body.ville) targetClient.ville = String(body.ville).trim();
-    } else {
-      targetClient = {
-        id: `CLI-${Date.now().toString(36).toUpperCase()}-${Math.floor(Math.random() * 900 + 100)}`,
-        email,
-        passwordHash: hashPassword(password),
-        nom,
-        prenom,
-        telephone: String(body.telephone || '').trim(),
-        adresse: String(body.adresse || '').trim(),
-        codePostal: String(body.codePostal || '').trim(),
-        ville: String(body.ville || '').trim(),
-        pays: 'France',
-        dateInscription: new Date().toISOString(),
-        notes: 'Inscription directe Espace Client.',
-        role: 'client'
-      };
-      clients.push(targetClient);
-    }
-
-    await saveClients(clients);
-
-    ensureSessionsLoaded();
+    const activations = await loadActivations();
+    for (const [tok, a] of Object.entries(activations)) if (a.email === email) delete activations[tok];
     const token = crypto.randomBytes(32).toString('hex');
-    clientSessions.set(token, {
-      clientId: targetClient.id,
-      email: targetClient.email,
-      expiresAt: Date.now() + 30 * 24 * 3600 * 1000 // 30 jours
-    });
-    await saveSessions();
-    setSessionCookie(req, res, token);
-
-    const safeProfile = {
-      id: targetClient.id,
-      email: targetClient.email,
-      nom: targetClient.nom,
-      prenom: targetClient.prenom,
-      telephone: targetClient.telephone,
-      adresse: targetClient.adresse,
-      codePostal: targetClient.codePostal,
-      ville: targetClient.ville
+    activations[token] = {
+      email,
+      passwordHash: hashPassword(password),
+      nom,
+      prenom,
+      telephone: String(body.telephone || '').trim().slice(0, 40),
+      adresse: String(body.adresse || '').trim().slice(0, 200),
+      codePostal: String(body.codePostal || '').trim().slice(0, 20),
+      ville: String(body.ville || '').trim().slice(0, 100),
+      expiresAt: Date.now() + ACTIVATION_TTL_MS
     };
+    await saveActivations(activations);
 
-    return json(res, 201, { ok: true, token, client: safeProfile, message: 'Compte créé avec succès.' });
+    try {
+      await sendActivationMail(email, prenom, `${publicSiteUrl()}/api/client/activate?token=${token}`);
+    } catch (mailErr) {
+      console.error('clientRegister mail error:', mailErr?.message || mailErr);
+      delete activations[token];
+      await saveActivations(activations);
+      return json(res, 503, { error: "L'envoi du courriel d'activation a échoué. Réessayez plus tard ou contactez l'atelier." });
+    }
+
+    return json(res, 202, { ok: true, pending: true, message: REGISTER_DONE_MESSAGE });
   } catch (err) {
     console.error('clientRegister error:', err);
     return json(res, 500, { error: 'Erreur lors de la création du compte.' });
+  }
+}
+
+const escHtml = (v) => String(v).replace(/[&<>"']/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch]));
+
+function activationPage(res, status, title, text, formToken = '') {
+  const form = formToken ? `<form method="post" action="/api/client/activate" style="margin:20px 0">
+<input type="hidden" name="token" value="${escHtml(formToken)}">
+<label for="pwd" style="display:block;font-weight:700;margin-bottom:6px">Mot de passe choisi lors de l'inscription</label>
+<input id="pwd" type="password" name="password" required minlength="8" autocomplete="current-password" style="width:100%;box-sizing:border-box;padding:12px;font-size:16px;border:1px solid #cbd5e1;border-radius:8px">
+<button type="submit" style="margin-top:14px;min-height:44px;padding:12px 18px;background:#7c3aed;color:#fff;border:0;border-radius:8px;font-weight:700;font-size:16px;cursor:pointer">Activer mon compte</button>
+</form>` : '<p><a href="/" style="display:inline-block;min-height:20px;padding:12px 18px;background:#7c3aed;color:#fff;border-radius:8px;text-decoration:none;font-weight:700">Retour au Studio 3D</a></p>';
+  res.writeHead(status, {
+    'Content-Type': 'text/html; charset=utf-8',
+    'Cache-Control': 'no-store',
+    'Referrer-Policy': 'no-referrer'
+  });
+  res.end(`<!DOCTYPE html><html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="robots" content="noindex"><title>${escHtml(title)}</title></head><body style="font-family:system-ui,sans-serif;max-width:560px;margin:48px auto;padding:0 20px;line-height:1.5;color:#1f2937"><h1 style="font-size:22px">${escHtml(title)}</h1><p>${escHtml(text)}</p>${form}</body></html>`);
+}
+
+async function readFormBody(req) {
+  let size = 0;
+  const chunks = [];
+  for await (const chunk of req) {
+    size += chunk.length;
+    if (size > 4096) throw Object.assign(new Error('Requête trop volumineuse'), { status: 413 });
+    chunks.push(chunk);
+  }
+  return new URLSearchParams(Buffer.concat(chunks).toString('utf8'));
+}
+
+const INVALID_LINK = ['Lien invalide ou expiré', "Ce lien d'activation n'est plus valable. Recommencez l'inscription ou contactez l'atelier."];
+
+// GET : affiche le formulaire. POST : verifie le mot de passe choisi a l'inscription, puis active.
+// Retaper le mot de passe empeche qu'une personne qui recoit un lien demande par un tiers
+// active sans le savoir un compte dont ce tiers connait le mot de passe.
+export async function clientActivate(req, res) {
+  try {
+    if (req.method === 'GET') {
+      const token = String(new URL(req.url, 'http://localhost').searchParams.get('token') || '');
+      const activations = await loadActivations();
+      if (!/^[a-f0-9]{64}$/.test(token) || !activations[token]) return activationPage(res, 400, ...INVALID_LINK);
+      return activationPage(res, 200, 'Activer votre compte', "Pour confirmer que c'est bien vous, saisissez le mot de passe choisi lors de votre inscription. Si vous n'avez rien demandé, fermez cette page : aucun compte ne sera activé.", token);
+    }
+
+    const ip = clientAddress(req);
+    if (loginBlocked(ip)) return activationPage(res, 429, 'Trop de tentatives', 'Réessayez dans quelques minutes.');
+    const form = await readFormBody(req);
+    const token = String(form.get('token') || '');
+    const password = String(form.get('password') || '').trim();
+    const activations = await loadActivations();
+    const pending = /^[a-f0-9]{64}$/.test(token) ? activations[token] : null;
+    if (!pending) return activationPage(res, 400, ...INVALID_LINK);
+
+    if (!verifyPassword(password, pending.passwordHash)) {
+      recordLoginFailure(ip);
+      pending.failures = (pending.failures || 0) + 1;
+      if (pending.failures >= 5) {
+        delete activations[token];
+        await saveActivations(activations);
+        return activationPage(res, 400, ...INVALID_LINK);
+      }
+      await saveActivations(activations);
+      return activationPage(res, 401, 'Mot de passe incorrect', "Ce n'est pas le mot de passe choisi lors de l'inscription. Réessayez.", token);
+    }
+
+    delete activations[token];
+    await saveActivations(activations);
+
+    const clients = await loadClients();
+    let client = clients.find(c => String(c.email || '').toLowerCase() === pending.email);
+    if (client && client.passwordHash) {
+      return activationPage(res, 200, 'Compte déjà actif', 'Ce compte est déjà activé. Connectez-vous avec votre mot de passe.');
+    }
+    if (client) {
+      client.passwordHash = pending.passwordHash;
+      if (pending.nom) client.nom = pending.nom;
+      if (pending.prenom) client.prenom = pending.prenom;
+      for (const k of ['telephone', 'adresse', 'codePostal', 'ville']) if (pending[k]) client[k] = pending[k];
+    } else {
+      client = {
+        id: `CLI-${Date.now().toString(36).toUpperCase()}-${Math.floor(Math.random() * 900 + 100)}`,
+        email: pending.email,
+        passwordHash: pending.passwordHash,
+        nom: pending.nom,
+        prenom: pending.prenom,
+        telephone: pending.telephone,
+        adresse: pending.adresse,
+        codePostal: pending.codePostal,
+        ville: pending.ville,
+        pays: 'France',
+        dateInscription: new Date().toISOString(),
+        notes: 'Inscription directe Espace Client (adresse vérifiée).',
+        role: 'client'
+      };
+      clients.push(client);
+    }
+    client.emailVerifiedAt = new Date().toISOString();
+    await saveClients(clients);
+    return activationPage(res, 200, 'Compte activé', 'Votre compte est activé. Vous pouvez maintenant vous connecter avec votre adresse courriel et votre mot de passe.');
+  } catch (err) {
+    console.error('clientActivate error:', err);
+    return activationPage(res, err.status || 500, 'Erreur', "L'activation n'a pas pu aboutir. Réessayez plus tard ou contactez l'atelier.");
   }
 }
 

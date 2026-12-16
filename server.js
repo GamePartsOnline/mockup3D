@@ -10,7 +10,7 @@ import { getCategories, saveCategories } from './server/categories.js';
 import { getSubmissions, serveSubmissionFile, serveClientSubmissionFile, updateSubmissionStatus, updateSubmissionChecks, deleteSubmission, downloadSubmissionZip, exportSubmissionsCsv, addSubmissionMessage, adminCreateProposition, clientApproveBat, rejectSubmission, updateSubmissionDetails } from './server/admin-submissions.js';
 import { getProducts, updateProducts, toggleProductStatus, adminGetProducts } from './server/products-manager.js';
 import { getConsignment, saveConsignment } from './server/consignment-manager.js';
-import { adminGetClients, adminDeleteClient, adminPurgeTestClients, adminSaveClient, adminRestoreClients, adminGetClientsTrash, adminRestoreLastClient, adminRestoreSpecificClient, clientRegister, clientLogin, clientGetProfile, clientUpdateProfile, clientSendMessage, initClientsData } from './server/clients-manager.js';
+import { adminGetClients, adminDeleteClient, adminPurgeTestClients, adminSaveClient, adminRestoreClients, adminGetClientsTrash, adminRestoreLastClient, adminRestoreSpecificClient, clientRegister, clientActivate, clientLogin, clientGetProfile, clientUpdateProfile, clientSendMessage, initClientsData } from './server/clients-manager.js';
 import { getDiscounts, adminGetDiscounts, adminUpdateGlobalDiscount, adminSaveCoupon, adminDeleteCoupon, applyDiscountCheck } from './server/discounts.js';
 import { serveStatic } from './server/static.js';
 
@@ -127,6 +127,9 @@ const server = http.createServer(async (req, res) => {
     }
     if (route === '/api/client/register' && req.method === 'POST') {
       return await clientRegister(req, res);
+    }
+    if (route === '/api/client/activate' && (req.method === 'GET' || req.method === 'POST')) {
+      return await clientActivate(req, res);
     }
     if (route === '/api/client/login' && req.method === 'POST') {
       return await clientLogin(req, res);
